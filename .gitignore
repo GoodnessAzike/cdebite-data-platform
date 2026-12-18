@@ -1,0 +1,40 @@
+# Data: CDE's data never goes public
+sample/
+raw/
+*.parquet
+*.csv
+
+# Secrets: keys and logins
+.env
+*.json
+!dbt/**/*.json
+*.pem
+*.key
+.cde_*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Terraform: state files can hold secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# Local diagram tool: not part of this project
+docs/diagram/tool/
+
+# Mac and editors
+.DS_Store
+.vscode/
+docs/diagram/
+notes/
+docs/*.png
