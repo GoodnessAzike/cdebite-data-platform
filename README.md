@@ -28,6 +28,15 @@ CDEBite is a food delivery company. Its data lives in three places that don't ta
 
 Three sources and twelve tables, so three ways to extract.
 
+## AWS infrastructure (designed, building next)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/aws-infra-dark.svg">
+  <img alt="AWS infrastructure: Airflow on EC2 with zero inbound rules, reached through Session Manager, reading secrets from SSM, writing to a raw S3 bucket that Snowflake reads through its own role" src="docs/aws-infra-light.svg">
+</picture>
+
+Every part of this was a decision with a reason, for example a Session Manager tunnel instead of an open port, because it checks who I am, not where I am.
+
 ## What the data showed so far
 
 Before building anything, I read each source and checked it against the brief. The interesting part was the dates. Once the data sits side by side, questions start forming, and answers start forming too.
