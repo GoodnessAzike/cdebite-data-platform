@@ -109,6 +109,23 @@ data "aws_iam_policy_document" "ci_read" {
     ]
   }
 
+  # Network: VPC, subnet, route table, gateway and security group settings.
+  # EC2 Describe actions can't be limited to one resource, so "*". They only read settings.
+  statement {
+    sid = "ReadNetworkSettings"
+    actions = [
+      "ec2:DescribeVpcs",
+      "ec2:DescribeVpcAttribute",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeInternetGateways",
+      "ec2:DescribeRouteTables",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSecurityGroupRules",
+      "ec2:DescribeNetworkAcls",
+    ]
+    resources = ["*"]
+  }
+
   # IAM: CDEBite roles, instance profiles and the GitHub OIDC provider only.
   statement {
     sid = "ReadCdebiteIam"
