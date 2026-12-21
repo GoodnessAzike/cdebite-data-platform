@@ -81,6 +81,19 @@ data "aws_iam_policy_document" "airflow_permissions" {
     resources = ["*"]
   }
 
+  # Logs bucket: Airflow uploads task logs and reads them back for the UI. No delete:
+  # the 7-day lifecycle rule removes them.
+  statement {
+    sid       = "ListLogsBucket"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.logs.arn]
+  }
+  statement {
+    sid       = "ReadWriteLogs"
+    actions   = ["s3:PutObject", "s3:GetObject"]
+    resources = ["${aws_s3_bucket.logs.arn}/*"]
+  }
+
   # SNS: publish alerts, to my topic only.
   statement {
     sid       = "SendAlerts"

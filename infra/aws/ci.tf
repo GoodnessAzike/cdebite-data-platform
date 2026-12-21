@@ -69,10 +69,10 @@ data "aws_iam_policy_document" "ci_read" {
     resources = ["${local.state_bucket}/aws/terraform.tfstate.tflock"]
   }
 
-  # Raw bucket: its settings. ListBucket shows file names, never what's inside.
+  # Raw and logs buckets: their settings. ListBucket shows file names, never what's inside.
   # No s3:GetObject on raw: customer files stay unreadable.
   statement {
-    sid = "ReadRawBucketSettings"
+    sid = "ReadBucketSettings"
     actions = [
       "s3:ListBucket",
       "s3:GetBucket*",
@@ -81,7 +81,7 @@ data "aws_iam_policy_document" "ci_read" {
       "s3:GetAccelerateConfiguration",
       "s3:GetReplicationConfiguration",
     ]
-    resources = [aws_s3_bucket.raw.arn]
+    resources = [aws_s3_bucket.raw.arn, aws_s3_bucket.logs.arn]
   }
 
   # ECR: repository settings, not the images.
