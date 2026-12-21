@@ -16,8 +16,8 @@ CDEBite is a food delivery company. Its data lives in three places that don't ta
 ## Sources
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/sources-dark.svg">
-  <img alt="CDEBite data sources and how their tables link" src="docs/sources-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="design/images/sources-dark.svg">
+  <img alt="CDEBite data sources and how their tables link" src="design/images/sources-light.svg">
 </picture>
 
 | Source | What's in it | Tables |
@@ -31,11 +31,13 @@ Three sources and twelve tables, so three ways to extract.
 ## AWS infrastructure (designed, building next)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/aws-infra-dark.svg">
-  <img alt="AWS infrastructure: Airflow on EC2 with zero inbound rules, reached through Session Manager, reading secrets from SSM, writing to a raw S3 bucket that Snowflake reads through its own role" src="docs/aws-infra-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="design/images/aws-infra-dark.svg">
+  <img alt="AWS infrastructure: Airflow on EC2 with zero inbound rules, reached through Session Manager, reading secrets from SSM, writing to a raw S3 bucket that Snowflake reads through its own role" src="design/images/aws-infra-light.svg">
 </picture>
 
 Every part of this was a decision with a reason, for example a Session Manager tunnel instead of an open port, because it checks who I am, not where I am.
+
+**How and why it's built:** every decision, the option I didn't choose, and the assumptions I tested are in [design/](design/README.md).
 
 ## What the data showed so far
 
