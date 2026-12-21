@@ -1,6 +1,9 @@
 # Loads CDEBite secrets from my private files into TF_VAR_ variables for Terraform.
   # Use:  source scripts/tf_secrets.sh   (nothing is printed, nothing is typed)
 
+  # infra/aws has no profile in code (so CI can run it): local runs use this profile.
+  export AWS_PROFILE=me
+
   export TF_VAR_supabase_credentials="$(cat ~/.cde_supabase)"
   export TF_VAR_google_service_account="$(cat ~/.cde_gsheets.json)"
 

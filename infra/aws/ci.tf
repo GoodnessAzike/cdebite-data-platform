@@ -1,0 +1,137 @@
+# IAM role for Terraform CI in GitHub Actions: plan only, on pull requests from my repo.
+# No access keys: GitHub proves who it is with a short-lived OIDC token, AWS hands back
+# credentials that expire. I still run apply myself.
+
+locals {
+  github_repo  = "GoodnessAzike/cdebite-data-platform"
+  state_bucket = "arn:aws:s3:::cdebite-tfstate-a804"
+}
+
+# OIDC provider: lets AWS verify GitHub Actions' tokens.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+# 1. Trust policy: only pull request runs from my repo may assume this role.
+# Without the sub check, any workflow in any repo on GitHub could assume it.
+data "aws_iam_policy_document" "ci_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${local.github_repo}:pull_request"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ci_plan" {
+  name                 = "cdebite-terraform-plan-ci"
+  description          = "GitHub Actions: terraform plan on pull requests. Reads settings, never secrets or data."
+  assume_role_policy   = data.aws_iam_policy_document.ci_trust.json
+  max_session_duration = 3600
+}
+
+# 2. Permissions: my own read list. Settings only: no secret values, no customer files.
+# A missing action shows up as AccessDenied in CI, then gets added here.
+data "aws_iam_policy_document" "ci_read" {
+  # State: read the state file. The only write is the lock file.
+  statement {
+    sid       = "ListStateBucket"
+    actions   = ["s3:ListBucket"]
+    resources = [local.state_bucket]
+  }
+  statement {
+    sid       = "ReadState"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.state_bucket}/aws/terraform.tfstate"]
+  }
+  statement {
+    sid = "StateLockFile"
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:DeleteObject",
+    ]
+    resources = ["${local.state_bucket}/aws/terraform.tfstate.tflock"]
+  }
+
+  # Raw bucket: its settings. ListBucket shows file names, never what's inside.
+  # No s3:GetObject on raw: customer files stay unreadable.
+  statement {
+    sid = "ReadRawBucketSettings"
+    actions = [
+      "s3:ListBucket",
+      "s3:GetBucket*",
+      "s3:GetLifecycleConfiguration",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetAccelerateConfiguration",
+      "s3:GetReplicationConfiguration",
+    ]
+    resources = [aws_s3_bucket.raw.arn]
+  }
+
+  # ECR: repository settings, not the images.
+  statement {
+    sid = "ReadEcrSettings"
+    actions = [
+      "ecr:DescribeRepositories",
+      "ecr:GetLifecyclePolicy",
+      "ecr:ListTagsForResource",
+    ]
+    resources = [aws_ecr_repository.airflow.arn]
+  }
+
+  # SNS: the topic and my subscription's settings.
+  statement {
+    sid = "ReadSnsSettings"
+    actions = [
+      "sns:GetTopicAttributes",
+      "sns:GetSubscriptionAttributes",
+      "sns:ListTagsForResource",
+    ]
+    resources = [
+      aws_sns_topic.alerts.arn,
+      "${aws_sns_topic.alerts.arn}:*",
+    ]
+  }
+
+  # IAM: CDEBite roles, instance profiles and the GitHub OIDC provider only.
+  statement {
+    sid = "ReadCdebiteIam"
+    actions = [
+      "iam:GetRole",
+      "iam:GetRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:GetInstanceProfile",
+      "iam:GetOpenIDConnectProvider",
+    ]
+    resources = [
+      "arn:aws:iam::${local.account}:role/cdebite-*",
+      "arn:aws:iam::${local.account}:instance-profile/cdebite-*",
+      aws_iam_openid_connect_provider.github.arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "ci_read" {
+  name   = "cdebite-terraform-plan-read"
+  role   = aws_iam_role.ci_plan.id
+  policy = data.aws_iam_policy_document.ci_read.json
+}
+
+# CI needs this ARN as a GitHub secret (keeps my account ID out of the repo).
+output "ci_plan_role_arn" {
+  value = aws_iam_role.ci_plan.arn
+}

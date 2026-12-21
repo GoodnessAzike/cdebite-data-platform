@@ -1,4 +1,4 @@
-# The megaphone: Airflow and CloudWatch shout into this topic, SNS emails me.
+# Alerts topic: Airflow and CloudWatch publish here, SNS emails me.
 resource "aws_sns_topic" "alerts" {
   name = "cdebite-alerts"
 }

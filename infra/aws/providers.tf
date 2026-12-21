@@ -14,8 +14,8 @@ terraform {
 }
 
 provider "aws" {
-  region  = "eu-central-1"
-  profile = "me"
+  # No profile here, so the same code runs locally (AWS_PROFILE=me) and in CI (OIDC role).
+  region = "eu-central-1"
 
   default_tags {
     tags = {
