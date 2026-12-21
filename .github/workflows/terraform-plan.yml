@@ -1,12 +1,12 @@
-# Terraform CI: on every pull request that touches infra/aws, check the format,
-# validate, and plan. Plan only: I still run apply myself after reading it.
+# Terraform CI: on every pull request, check the format, validate, and plan.
+# Plan only: I still run apply myself after reading it.
+# Runs on every PR (not only infra changes) because main requires the "plan" check:
+# a PR without it could never merge. When nothing in infra/ changed, the Terraform
+# steps are skipped and the check passes.
 name: terraform-plan
 
 on:
   pull_request:
-    paths:
-      - "infra/**"
-      - ".github/workflows/terraform-plan.yml"
 
 # id-token: write lets the job request an OIDC token from GitHub. Nothing else is writable.
 permissions:
@@ -35,26 +35,46 @@ jobs:
       # Actions pinned to a commit ID, not a tag: a tag can be moved, a commit can't.
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history, to compare this PR with main
+
+      - name: Did this PR change infra?
+        id: changes
+        working-directory: .
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
+            | grep -qE '^(infra/|\.github/workflows/terraform-plan\.yml)'; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
+            echo "No infra changes: Terraform steps skipped."
+          fi
 
       - name: Assume the plan role (OIDC, no keys)
+        if: steps.changes.outputs.infra == 'true'
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
           aws-region: eu-central-1
 
       - name: Install Terraform
+        if: steps.changes.outputs.infra == 'true'
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
 
       - name: Format check (both stacks)
+        if: steps.changes.outputs.infra == 'true'
         run: terraform fmt -check -recursive ..
 
       - name: Init
+        if: steps.changes.outputs.infra == 'true'
         run: terraform init
 
       - name: Validate
+        if: steps.changes.outputs.infra == 'true'
         run: terraform validate
 
       - name: Plan
+        if: steps.changes.outputs.infra == 'true'
         run: terraform plan -lock-timeout=2m
