@@ -49,12 +49,12 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# Security group for Airflow: 0 inbound rules. Outbound only on the 2 ports Airflow needs.
+# Security group for Airflow: 0 inbound rules. Outbound only on 443, 5432 and 80.
 # Terraform removes AWS's default "allow all outbound" rule from groups it creates.
 # DNS, the instance metadata service and time sync aren't filtered by security groups.
 resource "aws_security_group" "airflow" {
   name        = "cdebite-airflow"
-  description = "Airflow EC2: no inbound, outbound 443 and 5432 only"
+  description = "Airflow EC2: no inbound, outbound 443, 5432 and 80 only"
   vpc_id      = aws_vpc.main.id
 
   tags = { Name = "cdebite-airflow" }
@@ -75,6 +75,15 @@ resource "aws_vpc_security_group_egress_rule" "postgres" {
   ip_protocol       = "tcp"
   from_port         = 5432
   to_port           = 5432
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
+resource "aws_vpc_security_group_egress_rule" "http" {
+  security_group_id = aws_security_group.airflow.id
+  description       = "HTTP: Ubuntu package mirrors (packages are signed, apt verifies them)"
+  ip_protocol       = "tcp"
+  from_port         = 80
+  to_port           = 80
   cidr_ipv4         = "0.0.0.0/0"
 }
 
