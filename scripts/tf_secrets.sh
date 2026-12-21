@@ -1,0 +1,12 @@
+# Loads CDEBite secrets from my private files into TF_VAR_ variables for Terraform.
+  # Use:  source scripts/tf_secrets.sh   (nothing is printed, nothing is typed)
+
+  export TF_VAR_supabase_credentials="$(cat ~/.cde_supabase)"
+  export TF_VAR_google_service_account="$(cat ~/.cde_gsheets.json)"
+
+  cde_id="$(aws configure get aws_access_key_id --profile cde)"
+  cde_secret="$(aws configure get aws_secret_access_key --profile cde)"
+  export TF_VAR_cde_aws_read_keys="{\"aws_access_key_id\":\"$cde_id\",\"aws_secret_access_key\":\"$cde_secret\"}"
+  unset cde_id cde_secret
+
+  echo "CDEBite secrets loaded for Terraform (values hidden)"
