@@ -28,6 +28,12 @@ Every PR: `fmt`, `init`, `validate`, `plan`. CI never applies. Main is protected
 - `ReadOnlyAccess` includes `ssm:Get*` and `s3:Get*`, so it isn't used.
 - Simulator on the CI role: secrets, raw files, secrets state, state writes denied; main state read allowed.
 
+## When it grows
+
+| Now | Grows to | When |
+|---|---|---|
+| CI plans; applied locally after merge | CI applies after merge, with an approval step | More contributors |
+
 ## Not built yet
 
 Image CD.
