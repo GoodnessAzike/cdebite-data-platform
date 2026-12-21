@@ -13,8 +13,8 @@ Every PR: `fmt`, `init`, `validate`, `plan`. CI never applies. Main is protected
 |---|---|---|
 | OIDC role, no keys | Credentials expire | Access keys in GitHub |
 | Trust PR runs from this repo only (`sub`) | CI only plans on PRs; without it anyone on GitHub could assume it | Pushes to main; any run |
-| Own read list | I can explain every line; safer | `ReadOnlyAccess` (reads secrets and files) |
-| CI writes the lock file only | A wrong plan confuses | `-lock=false` |
+| Own read list | Least privilege: `ReadOnlyAccess` reads every secret and file | `ReadOnlyAccess` |
+| CI writes the lock file only | A plan read mid-apply shows the wrong changes | `-lock=false` |
 | Actions pinned to commit IDs | A tag can move, a commit can't | Tags |
 | Runs on every PR, skips Terraform if `infra/` unchanged | Required check never blocks a non-infra PR | Infra PRs only |
 | Ruleset: PR, `plan` passes, no force push, no deletion, no bypass | Everything goes through CI | Direct pushes |
@@ -22,10 +22,10 @@ Every PR: `fmt`, `init`, `validate`, `plan`. CI never applies. Main is protected
 | Ruleset as code (`.github/rulesets/`) | Readable | UI only |
 | PR template | Every PR says what was and wasn't verified | Title only |
 
-## Assumptions tested
+## Verified
 
-- `sub` = `repo:owner/repo:pull_request` → new repos send owner and repo IDs; first run failed, fixed.
-- "Read only" is safe → `ReadOnlyAccess` includes `ssm:Get*` and `s3:Get*`.
+- Repositories created after 15 July 2026 send an immutable `sub` with owner and repo IDs; the trust policy matches that format.
+- `ReadOnlyAccess` includes `ssm:Get*` and `s3:Get*`, so it isn't used.
 - Simulator on the CI role: secrets, raw files, secrets state, state writes denied; main state read allowed.
 
 ## Not built yet

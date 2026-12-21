@@ -10,7 +10,7 @@
 | Decision | Why | Not chosen |
 |---|---|---|
 | Airflow on EC2 | Runs in the cloud like production | Docker locally; MWAA (expensive) |
-| Session Manager, 0 inbound | Checks who I am, not where I am | Inbound rule for my IP (it changes) |
+| Session Manager, 0 inbound | Access by IAM identity, not network location | Inbound rule for an admin IP |
 | Raw bucket `cdebite-raw-prod-<random>` | Reveals nothing about the account | Account ID or region in the name |
 | Versioning, old versions deleted after 30 days | Undo a bad overwrite; catch slow problems | No versioning |
 | Public access blocked, SSE-S3 | Raw data never public; free and simple | SSE-KMS |
@@ -23,10 +23,9 @@
 | Alert email from a private file | Bots scrape emails from public repos | Email in code |
 | Tags: project, team, environment, managed_by | See where costs come from | No tags |
 
-## Assumptions tested
+## Verified
 
-- ECR repository and policy created together → repository first, the policy refers to it.
-- SNS email works on create → stays `PendingConfirmation` until the link is clicked.
+- SNS email subscription confirmed (it stays `PendingConfirmation` until the link is clicked); test message delivered.
 
 ## Not built yet
 

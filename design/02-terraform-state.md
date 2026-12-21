@@ -18,9 +18,9 @@ State bucket `cdebite-tfstate-a804`: one state file per stack (`aws/`, `aws-secr
 | Public access blocked, SSE-S3 | No reason to be public; SSE-S3 is free and simpler | SSE-KMS |
 | Every plan read before apply; any destroy must be intended | Apply can destroy or replace live resources | Applying without reading |
 
-## Assumptions tested
+## Verified
 
-- Plan lists in build order → alphabetical; apply shows the real order.
+- Plan after apply: `No changes`.
 
 ## How it was made
 
