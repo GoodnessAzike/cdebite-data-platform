@@ -1,15 +1,26 @@
-# Terraform state bucket
+# Terraform state
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/terraform-build-dark.svg">
-  <img alt="How Terraform built the raw bucket: create the state bucket by hand, write the code, terraform init connects the backend, terraform plan reads the ticket, terraform apply builds the raw bucket in order and writes the new ticket" src="../docs/terraform-build-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/terraform-build-dark.svg">
+  <img alt="How Terraform built the raw bucket: create the state bucket by hand, write the code, terraform init connects the backend, terraform plan reads the state file, terraform apply builds the raw bucket in order and writes the new state" src="images/terraform-build-light.svg">
 </picture>
 
-Terraform keeps its state file (its record of what it built) in an S3 bucket: `cdebite-tfstate-a804`, in eu-central-1.
+State bucket `cdebite-tfstate-a804`: one state file per stack (`aws/`, `aws-secrets/`). It's the only piece made by hand: Terraform can't create the bucket that holds its own state.
 
-This is the one piece of the platform made by hand and not by Terraform. Terraform needs the bucket to exist before it can save state in it, so it cannot create the bucket that holds its own state.
+## Decisions
 
-**Why by hand:** it is a job that only needs to be done once, so a second Terraform folder (a bootstrap config) or HCP Terraform (HashiCorp's hosted service) would be extra work for one bucket.
+| Decision | Why | Not chosen |
+|---|---|---|
+| State bucket made by hand | One-off job; a bootstrap config or HCP Terraform is extra work for one bucket | Bootstrap config, HCP Terraform |
+| Made with the CLI | Leaves a record of how it was made | Console clicks |
+| Lock file (`use_lockfile`) | Two runs can't change state at once | No locking |
+| Versioning | Bring back a broken state file | No versioning |
+| Public access blocked, SSE-S3 | No reason to be public; SSE-S3 is free and simpler | SSE-KMS |
+| Every plan read before apply; any destroy must be intended | Apply can destroy or replace live resources | Applying without reading |
+
+## Assumptions tested
+
+- Plan lists in build order → alphabetical; apply shows the real order.
 
 ## How it was made
 
