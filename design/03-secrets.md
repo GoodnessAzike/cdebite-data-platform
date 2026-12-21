@@ -24,6 +24,12 @@ Change a secret: update the file, raise `value_wo_version`, apply.
 - `grep -c password` on the state file: 0.
 - The AWS provider reads SSM parameters with decryption during plan, so any role that plans them can read them. Secrets moved to their own stack (`import` + `removed`, nothing recreated).
 
+## When it grows
+
+| Now | Grows to | When |
+|---|---|---|
+| SSM SecureString | Secrets Manager with automatic rotation | Passwords must rotate on a schedule |
+
 ## Not built yet
 
 Snowflake login.

@@ -27,6 +27,12 @@
 
 - SNS email subscription confirmed (it stays `PendingConfirmation` until the link is clicked); test message delivered.
 
+## When it grows
+
+| Now | Grows to | When |
+|---|---|---|
+| One AWS account | Separate dev and prod accounts | More than one engineer changing infrastructure |
+
 ## Not built yet
 
 EC2, CloudWatch alarm, Snowflake role.

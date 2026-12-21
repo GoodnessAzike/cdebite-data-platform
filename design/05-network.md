@@ -26,6 +26,12 @@ VPC `10.20.0.0/16`, one public subnet `10.20.1.0/24` (eu-central-1a), internet g
 - Two outbound ports are enough: DNS, instance metadata and time sync aren't filtered by security groups.
 - After apply: 0 inbound, 2 outbound, default group 0 rules.
 
+## When it grows
+
+| Now | Grows to | When |
+|---|---|---|
+| Public subnet, no NAT | Private subnets with NAT or VPC endpoints | More servers, or a compliance requirement |
+
 ## Not built yet
 
 Port 80, Session Manager test.

@@ -100,6 +100,13 @@ data "aws_iam_policy_document" "airflow_permissions" {
     actions   = ["sns:Publish"]
     resources = [aws_sns_topic.alerts.arn]
   }
+
+  # Airflow's last task stops the server when the work is done. This server only.
+  statement {
+    sid       = "StopItself"
+    actions   = ["ec2:StopInstances"]
+    resources = [aws_instance.airflow.arn]
+  }
 }
 
 # The inline policy was renamed from airflow_doors; moved keeps Terraform's record of it.

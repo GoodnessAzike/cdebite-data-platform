@@ -18,6 +18,12 @@
 | Scheduler starts, Airflow's last task stops | Never stops mid-task | Fixed stop; by hand |
 | Stop task `all_done` + 09:00 hard stop | Net 1: failed DAG. Net 2: Airflow itself fails | One net |
 | 06:00 start, 06:15 DAG, 09:00 hard stop (UTC) | Defaults until real run times are known | |
+| IMDSv2 required, hop limit 2 | A tricked app can't get the role's credentials; 2 hops reach the Docker containers | IMDSv1 allowed |
+| Latest Ubuntu image at first build, then `ignore_changes = [ami]` | A new image shouldn't replace a running server | Always latest; pinned ID; own images (Packer) |
+| Docker installed at first boot (`user_data.sh`) | A replaced server rebuilds itself with no manual steps | Installed by hand |
+| Health check alarm, missing data = healthy | A planned stop shouldn't send an alert | Missing data = alarm |
+| 09:00 check: today's file in the raw bucket, else alert | Catches everything, including a server that never starts | Snowflake freshness check; accept the risk |
+| Scheduler has its own role: start and stop this server only | Least privilege | Wide EC2 permissions |
 | Own Session Manager permissions (5 actions) | Least privilege: the AWS policy allows reading every secret in the account | `AmazonSSMManagedInstanceCore` |
 
 ~$4.87 for two weeks at 3 hours a day.
@@ -27,6 +33,13 @@
 - `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter` on `*`; replaced with the 5 actions AWS documents as the Session Manager minimum.
 - Simulator on the EC2 role: raw write allowed, raw delete denied, ECR push denied, own secrets allowed, other paths denied.
 
+## When it grows
+
+| Now | Grows to | When |
+|---|---|---|
+| One EC2 server with Docker | MWAA, or EKS with RDS for the Airflow metadata | More pipelines or teams, or runs outgrow the 3-hour window |
+| Email alerts and the 09:00 check | Slack or PagerDuty, and a data observability tool | An on-call rota |
+
 ## Not built yet
 
-Server, logs bucket, scheduler, port 80. Check Ubuntu sources are `http://` on first boot.
+09:00 raw bucket check (with the extract code).
