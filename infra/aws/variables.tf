@@ -21,3 +21,8 @@ variable "cde_aws_read_keys" {
   sensitive   = true
   ephemeral   = true
 }
+variable "alert_email" {
+  description = "Where pipeline alerts are sent. Kept out of the public repo."
+  type        = string
+  sensitive   = true
+}
