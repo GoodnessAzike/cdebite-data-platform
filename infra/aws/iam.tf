@@ -4,6 +4,8 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
+  # One path for every CDEBite secret (the secrets live in infra/aws-secrets).
+  ssm_prefix      = "/production/data-engineering/cdebite"
   region          = data.aws_region.current.region
   account         = data.aws_caller_identity.me.account_id
   ssm_secrets_arn = "arn:aws:ssm:${local.region}:${local.account}:parameter${local.ssm_prefix}/*"
