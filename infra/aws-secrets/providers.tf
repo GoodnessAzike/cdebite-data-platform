@@ -1,4 +1,4 @@
-# The secrets stack: applied from my laptop only. CI never plans it, so CI never reads a secret.
+# The secrets stack: applied locally only. CI never plans it, so CI never reads a secret.
 
 terraform {
   required_version = ">= 1.10"

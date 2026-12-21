@@ -1,4 +1,4 @@
-# The badge for the Airflow server: who may wear it, which doors it opens, and the clip.
+# IAM role for the Airflow EC2 instance: trust policy, permissions, instance profile.
 
 data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
@@ -11,7 +11,7 @@ locals {
   ssm_secrets_arn = "arn:aws:ssm:${local.region}:${local.account}:parameter${local.ssm_prefix}/*"
 }
 
-# 1. Trust: only EC2 may wear this badge.
+# 1. Trust policy: only EC2 may assume this role.
 data "aws_iam_policy_document" "ec2_trust" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -24,12 +24,12 @@ data "aws_iam_policy_document" "ec2_trust" {
 
 resource "aws_iam_role" "airflow_ec2" {
   name               = "cdebite-airflow-ec2"
-  description        = "Badge for the Airflow server. Least privilege: 5 doors."
+  description        = "Airflow EC2 instance role. Least privilege, scoped to CDEBite resources."
   assume_role_policy = data.aws_iam_policy_document.ec2_trust.json
 }
 
-# 2. Permissions: the doors, each limited to CDEBite only.
-data "aws_iam_policy_document" "airflow_doors" {
+# 2. Permissions, each scoped to CDEBite resources only.
+data "aws_iam_policy_document" "airflow_permissions" {
   # SSM: read my secrets, only under my path.
   statement {
     sid       = "ReadMySecrets"
@@ -37,7 +37,7 @@ data "aws_iam_policy_document" "airflow_doors" {
     resources = [local.ssm_secrets_arn]
   }
 
-  # Raw S3: list needs the bucket (the shelf), write needs /* (the boxes). No delete.
+  # Raw S3: ListBucket acts on the bucket ARN, PutObject on objects (/*). No delete.
   statement {
     sid       = "ListRawBucket"
     actions   = ["s3:ListBucket"]
@@ -66,7 +66,7 @@ data "aws_iam_policy_document" "airflow_doors" {
     resources = [aws_ecr_repository.airflow.arn]
   }
 
-  # Session Manager: only the 5 actions my tunnel needs. Replaces AWS's ready-made
+  # Session Manager: only the 5 actions a session needs. Replaces AWS's ready-made
   # policy, which could also read every secret in the account (simulator test).
   # "*" because these actions can't be limited to one resource.
   statement {
@@ -89,13 +89,19 @@ data "aws_iam_policy_document" "airflow_doors" {
   }
 }
 
-resource "aws_iam_role_policy" "airflow_doors" {
-  name   = "cdebite-airflow-doors"
-  role   = aws_iam_role.airflow_ec2.id
-  policy = data.aws_iam_policy_document.airflow_doors.json
+# The inline policy was renamed from airflow_doors; moved keeps Terraform's record of it.
+moved {
+  from = aws_iam_role_policy.airflow_doors
+  to   = aws_iam_role_policy.airflow_permissions
 }
 
-# 3. The clip that attaches the badge to the server.
+resource "aws_iam_role_policy" "airflow_permissions" {
+  name   = "cdebite-airflow-permissions"
+  role   = aws_iam_role.airflow_ec2.id
+  policy = data.aws_iam_policy_document.airflow_permissions.json
+}
+
+# 3. Instance profile: attaches the role to the EC2 instance.
 resource "aws_iam_instance_profile" "airflow_ec2" {
   name = "cdebite-airflow-ec2"
   role = aws_iam_role.airflow_ec2.name

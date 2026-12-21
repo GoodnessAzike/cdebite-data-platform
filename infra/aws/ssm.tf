@@ -1,4 +1,4 @@
-# The 3 secrets moved to infra/aws-secrets on 2026-12-21 (their own state drawer),
+# The 3 secrets moved to infra/aws-secrets on 2026-12-21 (their own state file),
 # so CI, which plans this folder, never has to read a secret.
 # removed + destroy = false: forget them here, don't delete them in AWS.
 

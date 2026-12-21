@@ -50,7 +50,7 @@ Before building anything, I read each source and checked it against the brief. T
 ## Done so far
 
 - Source diagram, and a plan for how each source is pulled (full load or incremental)
-- Access to all three sources with no passwords in code: the Supabase login was taken from AWS SSM and kept in a private file on my laptop, loaded by a script (in the pipeline it will come from my own SSM SecureString), the Google Sheets are read with my own service account, and S3 is read with the AWS CLI
+- Access to all three sources with no passwords in code: the Supabase login was taken from AWS SSM and kept in a private file locally, loaded by a script (in the pipeline it will come from my own SSM SecureString), the Google Sheets are read with my own service account, and S3 is read with the AWS CLI
 - Profiling with DuckDB and SQL
 
 ## Next

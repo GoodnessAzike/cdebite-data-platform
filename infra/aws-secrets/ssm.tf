@@ -1,10 +1,10 @@
 locals {
-  # One path for every CDEBite secret, so the EC2 badge needs one door: <prefix>/*
+  # One path for every CDEBite secret, so the EC2 role needs one permission: <prefix>/*
   ssm_prefix = "/production/data-engineering/cdebite"
 }
 
 # Moved here from infra/aws on 2026-12-21, so CI (which plans infra/aws) never reads a secret.
-# The import blocks adopt the 3 existing parameters into this drawer without recreating them.
+# The import blocks adopt the 3 existing parameters into this state without recreating them.
 import {
   to = aws_ssm_parameter.supabase_credentials
   id = "/production/data-engineering/cdebite/supabase/credentials"

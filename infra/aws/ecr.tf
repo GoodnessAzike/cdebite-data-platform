@@ -1,4 +1,4 @@
-# The shelf for my Airflow images. One image per git commit.
+# ECR repository for the Airflow images. One image per git commit.
 resource "aws_ecr_repository" "airflow" {
   name = "cdebite-airflow"
 
