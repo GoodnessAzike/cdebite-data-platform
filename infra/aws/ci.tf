@@ -3,7 +3,10 @@
 # credentials that expire. I still run apply myself.
 
 locals {
-  github_repo  = "GoodnessAzike/cdebite-data-platform"
+  # GitHub's immutable subject format (repos created after 15 July 2026): owner and repo
+  # names plus their numeric IDs, so a deleted and re-created repo with the same name
+  # can't assume this role. IDs from: gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+  github_repo  = "GoodnessAzike@98094683/cdebite-data-platform@1501513954"
   state_bucket = "arn:aws:s3:::cdebite-tfstate-a804"
 }
 
