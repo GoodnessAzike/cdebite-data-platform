@@ -1,5 +1,5 @@
 # Load the Supabase login from ~/.cde_supabase into this Terminal, without printing it.
-# Use:  source ~/Projects/cde-capstone/scripts/supabase_env.sh
+# Use:  source scripts/supabase_env.sh
 #
 # Postgres tools (psql, DuckDB, Python) all read these standard names:
 #   PGHOST, PGUSER, PGPASSWORD, PGDATABASE, PGPORT

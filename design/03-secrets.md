@@ -19,10 +19,10 @@ Supabase, Google service account and CDE's read keys, in SSM under `/production/
 
 Change a secret: update the file, raise `value_wo_version`, apply.
 
-## Assumptions tested
+## Verified
 
-- Password in state → `grep -c password` = 0.
-- CI could plan secrets without reading them → the provider reads with decryption, so secrets moved to their own stack (`import` + `removed`, nothing recreated).
+- `grep -c password` on the state file: 0.
+- The AWS provider reads SSM parameters with decryption during plan, so any role that plans them can read them. Secrets moved to their own stack (`import` + `removed`, nothing recreated).
 
 ## Not built yet
 

@@ -12,7 +12,7 @@ VPC `10.20.0.0/16`, one public subnet `10.20.1.0/24` (eu-central-1a), internet g
 | Decision | Why | Not chosen |
 |---|---|---|
 | Public subnet, no NAT | 0 inbound, so no one gets in; NAT ~$35/month | Private subnet + NAT |
-| 0 inbound, Session Manager | Checks who I am, not where I am | Inbound rule for my IP |
+| 0 inbound, Session Manager | Access by IAM identity, not network location | Inbound rule for an admin IP |
 | Outbound 443, 5432 | Least privilege | All outbound |
 | Outbound 80 (with the server) | Ubuntu packages are signed | HTTPS mirrors |
 | Default security group emptied | Nothing should get the spare key | AWS default (allows all) |
@@ -21,10 +21,9 @@ VPC `10.20.0.0/16`, one public subnet `10.20.1.0/24` (eu-central-1a), internet g
 
 **Trade-off:** one wrong inbound rule would expose the server. Guarded by: 0 inbound in code, CI plan on every PR, every security group change read before apply.
 
-## Assumptions tested
+## Verified
 
-- Public = what's attached → confirmed: a route to an internet gateway.
-- Two ports enough → DNS, metadata and time sync aren't filtered by security groups.
+- Two outbound ports are enough: DNS, instance metadata and time sync aren't filtered by security groups.
 - After apply: 0 inbound, 2 outbound, default group 0 rules.
 
 ## Not built yet

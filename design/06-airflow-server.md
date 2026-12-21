@@ -14,17 +14,17 @@
 | Ubuntu 24.04 | Same Debian family as Airflow's image | Amazon Linux 2023 |
 | 30 GB gp3, encrypted, deleted with the server | The server is disposable: logs in S3, data in S3 and Snowflake | Keep the disk |
 | Separate logs bucket | Each bucket has one job | `logs/` in raw |
-| Logs kept 7 days | Alerts email me straight away | 30 or 90 days |
+| Logs kept 7 days | Failures alert by email immediately | 30 or 90 days |
 | Scheduler starts, Airflow's last task stops | Never stops mid-task | Fixed stop; by hand |
 | Stop task `all_done` + 09:00 hard stop | Net 1: failed DAG. Net 2: Airflow itself fails | One net |
 | 06:00 start, 06:15 DAG, 09:00 hard stop (UTC) | Defaults until real run times are known | |
-| Own Session Manager permissions (5 actions) | I can explain every line | `AmazonSSMManagedInstanceCore` |
+| Own Session Manager permissions (5 actions) | Least privilege: the AWS policy allows reading every secret in the account | `AmazonSSMManagedInstanceCore` |
 
 ~$4.87 for two weeks at 3 hours a day.
 
-## Assumptions tested
+## Verified
 
-- `AmazonSSMManagedInstanceCore` opens only Session Manager → it allows `ssm:GetParameter` on `*`; the role could read every secret. Replaced with AWS's 5-action minimum.
+- `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter` on `*`; replaced with the 5 actions AWS documents as the Session Manager minimum.
 - Simulator on the EC2 role: raw write allowed, raw delete denied, ECR push denied, own secrets allowed, other paths denied.
 
 ## Not built yet

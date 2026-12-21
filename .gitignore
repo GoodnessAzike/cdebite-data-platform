@@ -39,3 +39,7 @@ docs/diagram/tool/
 docs/diagram/
 notes/
 docs/*.png
+
+# Local profiling scripts (not part of the pipeline)
+scripts/read_sheet_test.py
+scripts/sheet_to_csv.py
