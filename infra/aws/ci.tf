@@ -109,7 +109,7 @@ data "aws_iam_policy_document" "ci_read" {
     ]
   }
 
-  # Network: VPC, subnet, route table, gateway and security group settings.
+  # Network and server: VPC, subnet, route table, gateway, security group and instance settings.
   # EC2 Describe actions can't be limited to one resource, so "*". They only read settings.
   statement {
     sid = "ReadNetworkSettings"
@@ -122,8 +122,35 @@ data "aws_iam_policy_document" "ci_read" {
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeSecurityGroupRules",
       "ec2:DescribeNetworkAcls",
+      "ec2:DescribeInstances",
+      "ec2:DescribeInstanceAttribute",
+      "ec2:DescribeInstanceTypes",
+      "ec2:DescribeInstanceCreditSpecifications",
+      "ec2:DescribeVolumes",
+      "ec2:DescribeTags",
     ]
     resources = ["*"]
+  }
+
+  # Canonical's public Ubuntu image ID. Public parameters only, never CDEBite secrets.
+  statement {
+    sid       = "ReadUbuntuImageId"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters"]
+    resources = ["arn:aws:ssm:${local.region}::parameter/aws/service/canonical/ubuntu/*"]
+  }
+
+  # Server schedules and the health check alarm.
+  statement {
+    sid = "ReadScheduleAndAlarm"
+    actions = [
+      "scheduler:GetSchedule",
+      "cloudwatch:DescribeAlarms",
+      "cloudwatch:ListTagsForResource",
+    ]
+    resources = [
+      "arn:aws:scheduler:${local.region}:${local.account}:schedule/default/cdebite-*",
+      "arn:aws:cloudwatch:${local.region}:${local.account}:alarm:cdebite-*",
+    ]
   }
 
   # IAM: CDEBite roles, instance profiles and the GitHub OIDC provider only.
