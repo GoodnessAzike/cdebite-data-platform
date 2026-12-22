@@ -12,5 +12,7 @@
   export TF_VAR_cde_aws_read_keys="{\"aws_access_key_id\":\"$cde_id\",\"aws_secret_access_key\":\"$cde_secret\"}"
   unset cde_id cde_secret
 
+  export TF_VAR_snowflake_airflow_private_key="$(cat ~/.snowflake/airflow_key.p8)"
+
   export TF_VAR_alert_email="$(cat ~/.cde_alert_email)"
   echo "CDEBite secrets loaded for Terraform (values hidden)"

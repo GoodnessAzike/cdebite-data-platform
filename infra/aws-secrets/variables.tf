@@ -21,3 +21,10 @@ variable "cde_aws_read_keys" {
   sensitive   = true
   ephemeral   = true
 }
+
+variable "snowflake_airflow_private_key" {
+  description = "Private key (PEM) for Airflow's Snowflake service user AIRFLOW_SVC."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}

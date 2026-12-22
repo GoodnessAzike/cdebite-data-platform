@@ -44,3 +44,10 @@ resource "aws_ssm_parameter" "cde_aws_read_keys" {
   value_wo         = var.cde_aws_read_keys
   value_wo_version = 1
 }
+resource "aws_ssm_parameter" "snowflake_airflow_private_key" {
+  name             = "${local.ssm_prefix}/snowflake/airflow-private-key"
+  description      = "Private key for Snowflake user AIRFLOW_SVC. The public key is in infra/snowflake."
+  type             = "SecureString"
+  value_wo         = var.snowflake_airflow_private_key
+  value_wo_version = 1
+}

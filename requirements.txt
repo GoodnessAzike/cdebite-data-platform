@@ -1,4 +1,5 @@
 boto3==1.45.5
-psycopg[binary]==3.3.10
 gspread==6.2.1
+psycopg[binary]==3.3.10
 pyarrow==26.0.1
+snowflake-connector-python==5.4.0
