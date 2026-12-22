@@ -24,3 +24,14 @@ resource "aws_ecr_lifecycle_policy" "airflow" {
     }]
   })
 }
+# The image tag the server runs. CD writes it after each push; the server reads it at boot.
+# Terraform creates it once and leaves the value to CD.
+resource "aws_ssm_parameter" "airflow_image_tag" {
+  name  = "${local.ssm_prefix}/airflow/image-tag"
+  type  = "String"
+  value = "none"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}

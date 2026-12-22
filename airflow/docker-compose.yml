@@ -1,0 +1,66 @@
+# Airflow on the server: its metadata database, scheduler, DAG processor and API server.
+# Settings and generated passwords come from /opt/cdebite/.env, written at first boot.
+x-airflow: &airflow
+  image: ${AIRFLOW_IMAGE}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${POSTGRES_PASSWORD}@postgres/airflow
+    # Task logs go to the logs bucket with the server's role; the disk is disposable.
+    AIRFLOW__LOGGING__REMOTE_LOGGING: "True"
+    AIRFLOW__LOGGING__REMOTE_BASE_LOG_FOLDER: s3://${LOGS_BUCKET}/airflow
+    AIRFLOW__LOGGING__REMOTE_LOG_CONN_ID: aws_default
+    AIRFLOW_CONN_AWS_DEFAULT: aws://?region_name=${AWS_DEFAULT_REGION}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    <<: *airflow
+    restart: "no"
+    command: db migrate
+
+  api-server:
+    <<: *airflow
+    command: api-server
+    # Local only: reached through a Session Manager tunnel, never from the internet.
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  dag-processor:
+    <<: *airflow
+    command: dag-processor
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:

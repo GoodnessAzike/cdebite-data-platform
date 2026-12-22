@@ -1,0 +1,74 @@
+# Image CD: build the Airflow image on every pull request; on main, also push it to ECR
+# and record its tag, so the server runs it at its next boot.
+# The tag is the commit ID: one commit, one exact image (the repository is immutable).
+name: airflow-image
+
+on:
+  pull_request:
+    paths:
+      - airflow/Dockerfile
+      - airflow/run.sh
+      - airflow/dags/**
+      - extract/**
+      - load/**
+      - transform/**
+      - requirements.txt
+      - .dockerignore
+      - .github/workflows/airflow-image.yml
+  push:
+    branches: [main]
+    paths:
+      - airflow/Dockerfile
+      - airflow/run.sh
+      - airflow/dags/**
+      - extract/**
+      - load/**
+      - transform/**
+      - requirements.txt
+      - .dockerignore
+      - .github/workflows/airflow-image.yml
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: airflow-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    # The server is ARM (Graviton), so the image is built on ARM.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: docker build -f airflow/Dockerfile -t airflow:${{ github.sha }} .
+
+      - name: Check the DAG loads in the image
+        run: |
+          docker run --rm airflow:${{ github.sha }} \
+            python -c "from airflow.models import DagBag; b = DagBag(include_examples=False); \
+          assert not b.import_errors, b.import_errors; assert 'cdebite_daily' in b.dags"
+
+      - name: Assume the image role (OIDC, no keys)
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_IMAGE_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Push to ECR and record the tag
+        if: github.event_name == 'push'
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          registry="$account.dkr.ecr.eu-central-1.amazonaws.com/cdebite-airflow"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${registry%%/*}"
+          docker tag airflow:${{ github.sha }} "$registry:${{ github.sha }}"
+          docker push "$registry:${{ github.sha }}"
+          aws ssm put-parameter --overwrite \
+            --name /production/data-engineering/cdebite/airflow/image-tag \
+            --value "${{ github.sha }}"

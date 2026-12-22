@@ -1,0 +1,11 @@
+# Only the code the image needs goes into the build.
+*
+!requirements.txt
+!extract/
+!load/
+!transform/
+!airflow/dags/
+!airflow/run.sh
+transform/target/
+transform/logs/
+**/__pycache__/

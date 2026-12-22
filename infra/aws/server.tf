@@ -14,7 +14,18 @@ resource "aws_instance" "airflow" {
   vpc_security_group_ids      = [aws_security_group.airflow.id]
   iam_instance_profile        = aws_iam_instance_profile.airflow_ec2.name
   associate_public_ip_address = true # outbound only: the security group has 0 inbound rules
-  user_data                   = file("${path.module}/user_data.sh")
+  user_data = templatefile("${path.module}/user_data.sh", {
+    compose_b64    = base64encode(file("${path.module}/../../airflow/docker-compose.yml"))
+    region         = local.region
+    raw_bucket     = aws_s3_bucket.raw.bucket
+    logs_bucket    = aws_s3_bucket.logs.bucket
+    topic_arn      = aws_sns_topic.alerts.arn
+    tag_param      = aws_ssm_parameter.airflow_image_tag.name
+    repository_url = aws_ecr_repository.airflow.repository_url
+    registry       = split("/", aws_ecr_repository.airflow.repository_url)[0]
+  })
+  # Boot settings only run on first boot, so a change to them builds a new server.
+  user_data_replace_on_change = true
 
   # IMDSv2 only: a tricked app can't get the role's credentials.
   # Hop limit 2: Airflow runs in Docker, one network hop from the instance.
