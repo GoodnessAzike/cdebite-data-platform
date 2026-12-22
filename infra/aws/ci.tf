@@ -132,6 +132,18 @@ data "aws_iam_policy_document" "ci_read" {
     resources = ["*"]
   }
 
+  # The Airflow image tag: a plain setting, not a secret.
+  statement {
+    sid       = "ReadImageTag"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:ListTagsForResource"]
+    resources = [aws_ssm_parameter.airflow_image_tag.arn]
+  }
+  statement {
+    sid       = "DescribeParameters"
+    actions   = ["ssm:DescribeParameters"]
+    resources = ["*"]
+  }
+
   # Canonical's public Ubuntu image ID. Public parameters only, never CDEBite secrets.
   statement {
     sid       = "ReadUbuntuImageId"
