@@ -26,10 +26,22 @@ models:
       - name: restaurant_id
         data_tests:
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
+      - name: courier_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
+      - name: promo_code
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_sheets__promos'), field: promo_code } }
       - name: order_status
         data_tests:
           - accepted_values:
               arguments: { values: [placed, preparing, picked_up, delivered, cancelled] }
+      - name: delivered_at
+        data_tests:
+          - not_null: { config: { where: "order_status = 'delivered'" } }
+      - name: cancelled_at
+        data_tests:
+          - not_null: { config: { where: "order_status = 'cancelled'" } }
 
   - name: stg_supabase__order_items
     columns:
@@ -69,6 +81,9 @@ models:
         data_tests: [unique, not_null]
       - name: shift_start_at
         data_tests: [not_null]
+      - name: courier_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
 
   - name: stg_sheets__refunds
     columns:
@@ -83,8 +98,14 @@ models:
     columns:
       - name: event_id
         data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__users'), field: user_id } }
 
   - name: stg_events__gps_pings
     columns:
       - name: ping_id
         data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }

@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: fct_order_profit
+    description: Blind spot 1. One row per delivered order with what CDEBite kept.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: commission_pct
+        description: From the contract valid on the order date. Every order must find one.
+        data_tests: [not_null]
+      - name: net_before_courier
+        data_tests: [not_null]
+      - name: courier_cost
+        description: Blank when no shift covers the delivery. Unknown, not zero.
+      - name: has_shift
+        data_tests: [not_null]
+
+  - name: fct_deliveries
+    description: Blind spot 2. One row per delivered order, split into kitchen and ride time.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: total_minutes
+        data_tests: [not_null]
+      - name: distance_km
+        data_tests: [not_null]
+
+  - name: fct_checkout_funnel
+    description: Blind spot 3. One row per app session with the furthest step reached.
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+
+  - name: fct_promo_performance
+    description: Blind spot 3. One row per promo code, with how many customers came back.
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+
+  - name: fct_data_checks
+    description: Blind spot 4. One row per check between sources. Failing rows are findings.
+    columns:
+      - name: check_name
+        data_tests: [unique, not_null]

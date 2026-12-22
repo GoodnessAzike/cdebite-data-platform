@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: int_orders__courier_cost
+    description: Courier pay per delivered order, for orders inside a recorded shift.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: courier_cost
+        data_tests: [not_null]
