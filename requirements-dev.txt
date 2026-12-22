@@ -1,0 +1,5 @@
+-r requirements.txt
+# Local only: lets boto3 use an `aws login` session. The server uses its EC2 role.
+boto3[crt]==1.45.5
+pytest==9.2.0
+ruff==0.17.8
