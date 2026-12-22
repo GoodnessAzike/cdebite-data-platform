@@ -50,8 +50,8 @@ jobs:
 
       - name: Check the DAG loads in the image
         run: |
-          docker run --rm airflow:${{ github.sha }} \
-            python -c "from airflow.models import DagBag; b = DagBag(include_examples=False); \
+          docker run --rm -e AIRFLOW__CORE__LOAD_EXAMPLES=false airflow:${{ github.sha }} \
+            python -c "from airflow.models import DagBag; b = DagBag(); \
           assert not b.import_errors, b.import_errors; assert 'cdebite_daily' in b.dags"
 
       - name: Assume the image role (OIDC, no keys)
