@@ -1,4 +1,6 @@
 boto3==1.45.5
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
 gspread==6.2.1
 psycopg[binary]==3.3.10
 pyarrow==26.0.1

@@ -26,9 +26,9 @@ __pycache__/
 crash.log
 
 # dbt
-dbt/target/
-dbt/logs/
-dbt/dbt_packages/
+transform/target/
+transform/logs/
+transform/dbt_packages/
 
 # Local diagram tool: not part of this project
 docs/diagram/tool/

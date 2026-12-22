@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    database: CDEBITE
+    schema: RAW
+    loaded_at_field: _LOADED_AT
+    # The pipeline runs daily: a table not loaded for a day means a run was missed.
+    freshness:
+      warn_after: { count: 26, period: hour }
+      error_after: { count: 50, period: hour }
+    tables:
+      - name: supabase_users
+      - name: supabase_restaurants
+      - name: supabase_couriers
+      - name: supabase_orders
+      - name: supabase_order_items
+      - name: supabase_payments
+      - name: google_sheets_marketing_campaigns_promos
+      - name: google_sheets_restaurant_commission_contracts
+      - name: google_sheets_courier_shifts_incentives
+      - name: google_sheets_support_refunds_disputes
+      - name: s3_events_app_events
+      - name: s3_events_driver_gps_pings
