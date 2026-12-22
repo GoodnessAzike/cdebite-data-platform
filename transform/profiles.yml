@@ -1,0 +1,14 @@
+# No secrets here: the private key comes from SSM through an environment variable.
+cdebite:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: EPGXFRF-OL23251
+      user: AIRFLOW_SVC
+      private_key: "{{ env_var('DBT_SNOWFLAKE_PRIVATE_KEY') }}"
+      role: CDEBITE_TRANSFORMER
+      warehouse: CDEBITE_WH
+      database: CDEBITE
+      schema: analytics
+      threads: 4
