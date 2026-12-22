@@ -46,9 +46,8 @@ def main(load_date: date) -> None:
 
     for table, sheet_id in SHEETS.items():
         rows = client.open_by_key(sheet_id).sheet1.get_all_values()
-        data = to_table(rows)
-        path = write_raw(data, source=SOURCE, table=table, load_date=load_date)
-        log.info("%s: %d rows -> %s", table, data.num_rows, path)
+        path, written = write_raw(to_table(rows), source=SOURCE, table=table, load_date=load_date)
+        log.info("%s: %d rows -> %s", table, written, path)
 
 
 if __name__ == "__main__":
