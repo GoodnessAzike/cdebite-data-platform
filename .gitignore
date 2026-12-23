@@ -7,6 +7,8 @@ raw/
 # Secrets: keys and logins
 .env
 *.json
+# Not a secret: the 12 raw tables the 09:00 check expects.
+!monitor/expected_files.json
 !dbt/**/*.json
 !.github/rulesets/*.json
 *.pem
