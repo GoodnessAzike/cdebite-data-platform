@@ -35,6 +35,13 @@ checks as (
 
     union all
     select
+        'Order never reached delivered or cancelled',
+        'delivered rate',
+        (select count(*) from orders),
+        (select count(*) from orders where order_status not in ('delivered', 'cancelled'))
+
+    union all
+    select
         'Promo used below its minimum spend',
         'promo cost',
         (select count(*) from orders where promo_code is not null),

@@ -23,7 +23,7 @@ The answers are on a dashboard in Snowflake, one tab per question: [`dashboard/a
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/images/data-flow-dark.svg">
-  <img alt="The daily run, sources to dashboard: Google Sheets, Supabase and S3 events are extracted by Airflow at 06:15 into a versioned raw bucket, copied into Snowflake, built by dbt with 75 tests gating the marts, and shown on a Streamlit dashboard. A failed task retries once then emails; the server always stops itself. Built by Terraform, shipped by GitHub Actions." src="design/images/data-flow-light.svg">
+  <img alt="The daily run, sources to dashboard: Google Sheets, Supabase and S3 events are extracted by Airflow at 06:15 into a versioned raw bucket, copied into Snowflake, built by dbt with 76 tests gating the marts, and shown on a Streamlit dashboard. A failed task retries once then emails; the server always stops itself. Built by Terraform, shipped by GitHub Actions." src="design/images/data-flow-light.svg">
 </picture>
 
 The AWS side, with every role and network rule: [design/01](design/01-aws-infrastructure.md).
@@ -33,7 +33,7 @@ Every day, with nobody involved (times in UTC):
 1. **06:00** A scheduler starts the Airflow server. At boot it pulls the image CD last published.
 2. **06:15** The DAG extracts the last 24 hours from Google Sheets, Supabase and S3 into the raw bucket, as Parquet, one folder per day.
 3. Snowflake loads that day's files. A rerun replaces the day, so it never duplicates rows.
-4. `dbt build` runs 75 tests and builds the marts. A failed test stops the marts, which keep the last good numbers.
+4. `dbt build` runs 76 tests and builds the marts. A failed test stops the marts, which keep the last good numbers.
 5. The server stops itself. This runs even after a failure, and does not hide it: a failed run stays red.
 
 A failed task retries once, then emails the task, the run and the error.

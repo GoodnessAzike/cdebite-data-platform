@@ -17,7 +17,7 @@ How the staging tables connect. Every line is a relationships test, so a row poi
 | Layer | Models | Built as | Tests |
 |---|---|---|---|
 | Staging | 12, one per raw table | views | 55 |
-| Intermediate | 1, `int_orders__courier_cost` | view | 3 |
+| Intermediate | 1, `int_orders__courier_cost` | view | 4 |
 | Marts | 5, one per business question | tables | 17 |
 
 ## Decisions
@@ -33,6 +33,6 @@ How the staging tables connect. Every line is a relationships test, so a row poi
 
 ## Verified
 
-- `dbt build`: PASS=94 (75 tests, 18 models, 1 grant hook), 0 warnings.
+- `dbt build`: PASS=95 (76 tests, 18 models, 1 grant hook), 0 warnings.
 - Every count on this page comes from dbt's `manifest.json`, not from memory.
-- Before the 13 new tests were added, each was run as a query: 0 empty foreign keys, 0 event rows pointing at a missing order, restaurant or promo.
+- Before the 13 new tests on 23 Dec were added, each was run as a query: 0 empty foreign keys, 0 event rows pointing at a missing order, restaurant or promo.
