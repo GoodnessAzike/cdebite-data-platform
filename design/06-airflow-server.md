@@ -7,27 +7,27 @@
 
 ## Decisions
 
-| Decision | Why | Not chosen |
-|---|---|---|
-| Scheduled, not 24/7 | Most files are static | 24/7 (~$29 for two weeks) |
-| t4g.large (8 GB, ARM) | 4 GB could kill tasks mid-run | t4g.medium; Intel t3 |
-| Ubuntu 24.04 | Same Debian family as Airflow's image | Amazon Linux 2023 |
-| 30 GB gp3, encrypted, deleted with the server | The server is disposable: logs in S3, data in S3 and Snowflake | Keep the disk |
-| Separate logs bucket | Each bucket has one job | `logs/` in raw |
-| Logs kept 7 days | Failures alert by email immediately | 30 or 90 days |
-| Scheduler starts, Airflow's last task stops | Never stops mid-task | Fixed stop; by hand |
-| Stop task as a teardown + 09:00 hard stop | Net 1: runs after a failed task without hiding it, the run stays failed. Net 2: Airflow itself fails | `all_done` task, which turns a failed run green; one net |
-| 06:00 start, 06:15 DAG, 09:00 hard stop (UTC) | Defaults until real run times are known | |
-| IMDSv2 required, hop limit 2 | A tricked app can't get the role's credentials; 2 hops reach the Docker containers | IMDSv1 allowed |
-| Latest Ubuntu image at first build, then `ignore_changes = [ami]` | A new image shouldn't replace a running server | Always latest; pinned ID; own images (Packer) |
-| Docker installed at first boot (`user_data.sh`) | A replaced server rebuilds itself with no manual steps | Installed by hand |
-| At every boot, run the image tag CD recorded in SSM | CD pushes the image, not me; the server never builds anything | Build on the server; `latest` tag |
-| Airflow metadata in Postgres on the server disk | A rerun only needs the run's window, not history | RDS (~$15 a month for a database used 10 minutes a day) |
-| DAG starts unpaused | A replaced server starts with an empty database and must still run at 06:15 | Unpause by hand after every replacement |
-| Health check alarm, missing data = healthy | A planned stop shouldn't send an alert | Missing data = alarm |
-| 09:00 check: today's file in the raw bucket, else alert | Catches everything, including a server that never starts | Snowflake freshness check; accept the risk |
-| Scheduler has its own role: start and stop this server only | Least privilege | Wide EC2 permissions |
-| Own Session Manager permissions (5 actions) | Least privilege: the AWS policy allows reading every secret in the account | `AmazonSSMManagedInstanceCore` |
+| Decision | Why |
+|---|---|
+| Scheduled, not 24/7 | Most files are static |
+| t4g.large (8 GB, ARM) | 4 GB could kill tasks mid-run |
+| Ubuntu 24.04 | Same Debian family as Airflow's image |
+| 30 GB gp3, encrypted, deleted with the server | The server is disposable: logs in S3, data in S3 and Snowflake |
+| Separate logs bucket | Each bucket has one job |
+| Logs kept 7 days | Failures alert by email immediately |
+| Scheduler starts, Airflow's last task stops | Never stops mid-task |
+| Stop task as a teardown + 09:00 hard stop | Net 1: runs after a failed task without hiding it, the run stays failed. Net 2: Airflow itself fails |
+| 06:00 start, 06:15 DAG, 09:00 hard stop (UTC) | Defaults until real run times are known |
+| IMDSv2 required, hop limit 2 | A tricked app can't get the role's credentials; 2 hops reach the Docker containers |
+| Latest Ubuntu image at first build, then `ignore_changes = [ami]` | A new image shouldn't replace a running server |
+| Docker installed at first boot (`user_data.sh`) | A replaced server rebuilds itself with no manual steps |
+| At every boot, run the image tag CD recorded in SSM | CD pushes the image, not me; the server never builds anything |
+| Airflow metadata in Postgres on the server disk | A rerun only needs the run's window, not history |
+| DAG starts unpaused | A replaced server starts with an empty database and must still run at 06:15 |
+| Health check alarm, missing data = healthy | A planned stop shouldn't send an alert |
+| 09:00 check: today's file in the raw bucket, else alert | Catches everything, including a server that never starts |
+| Scheduler has its own role: start and stop this server only | Least privilege |
+| Own Session Manager permissions (5 actions) | Least privilege: the AWS policy allows reading every secret in the account |
 
 ~$4.87 for two weeks at 3 hours a day.
 

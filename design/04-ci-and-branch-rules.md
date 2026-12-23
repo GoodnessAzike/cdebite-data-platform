@@ -9,18 +9,18 @@ Every PR: `fmt`, `init`, `validate`, `plan`. CI never applies. Main is protected
 
 ## Decisions
 
-| Decision | Why | Not chosen |
-|---|---|---|
-| OIDC role, no keys | Credentials expire | Access keys in GitHub |
-| Trust PR runs from this repo only (`sub`) | CI only plans on PRs; without it anyone on GitHub could assume it | Pushes to main; any run |
-| Own read list | Least privilege: `ReadOnlyAccess` reads every secret and file | `ReadOnlyAccess` |
-| CI writes the lock file only | A plan read mid-apply shows the wrong changes | `-lock=false` |
-| Actions pinned to commit IDs | A tag can move, a commit can't | Tags |
-| Runs on every PR, skips Terraform if `infra/` unchanged | Required check never blocks a non-infra PR | Infra PRs only |
-| Ruleset: PR, `plan` passes, no force push, no deletion, no bypass | Everything goes through CI | Direct pushes |
-| No required approval | Solo repo | Required reviewer |
-| Ruleset as code (`.github/rulesets/`) | Readable | UI only |
-| PR template | Every PR says what was and wasn't verified | Title only |
+| Decision | Why |
+|---|---|
+| OIDC role, no keys | Credentials expire |
+| Trust PR runs from this repo only (`sub`) | CI only plans on PRs; without it anyone on GitHub could assume it |
+| Own read list | Least privilege: `ReadOnlyAccess` reads every secret and file |
+| CI writes the lock file only | A plan read mid-apply shows the wrong changes |
+| Actions pinned to commit IDs | A tag can move, a commit can't |
+| Runs on every PR, skips Terraform if `infra/` unchanged | Required check never blocks a non-infra PR |
+| Ruleset: PR, `plan` passes, no force push, no deletion, no bypass | Everything goes through CI |
+| No required approval | Solo repo |
+| Ruleset as code (`.github/rulesets/`) | Readable |
+| PR template | Every PR says what was and wasn't verified |
 
 ## Verified
 

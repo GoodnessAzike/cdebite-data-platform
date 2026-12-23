@@ -1,132 +1,370 @@
 version: 2
 
+# Each description starts with where its meaning comes from:
+# [Source] copied from the source system, [Calculated] worked out here,
+# [Profiled] a rule confirmed by querying the data, [Assumed] a choice made where no rule exists.
+# All times are UTC.
+
 models:
   - name: stg_supabase__users
+    description: One row per customer, latest version by updated_at.
     columns:
       - name: user_id
+        description: "[Source] Customer ID."
         data_tests: [unique, not_null]
+      - name: full_name
+        description: "[Source] Personal data."
+      - name: email
+        description: "[Source] Personal data."
+      - name: phone_number
+        description: "[Source] Personal data."
+      - name: city
+        description: "[Source] The customer's city."
+      - name: account_status
+        description: "[Profiled] active, suspended or deleted."
+      - name: signup_at
+        description: "[Source] When the account was created."
+      - name: updated_at
+        description: "[Source] Last change to the row; picks the latest version."
 
   - name: stg_supabase__restaurants
+    description: One row per restaurant, latest version by updated_at.
     columns:
       - name: restaurant_id
+        description: "[Source] Restaurant ID."
         data_tests: [unique, not_null]
+      - name: restaurant_name
+        description: "[Source] Brand plus a number, e.g. Crane Pizza #108."
+      - name: cuisine_type
+        description: "[Profiled] 7 cuisines."
+      - name: city
+        description: "[Profiled] Lisbon, Porto, Braga or Coimbra."
+      - name: street_address
+        description: "[Source] The restaurant's address."
+      - name: latitude
+        description: "[Source] Restaurant location, used for delivery distance."
+      - name: longitude
+        description: "[Source] Restaurant location, used for delivery distance."
+      - name: avg_prep_time_mins
+        description: "[Source] The restaurant's own average prep time. Not a promise."
+      - name: is_active
+        description: "[Profiled] 11 restaurants are inactive."
+      - name: created_at
+        description: "[Source] When the restaurant joined."
+      - name: updated_at
+        description: "[Source] Last change to the row; picks the latest version."
 
   - name: stg_supabase__couriers
+    description: One row per courier, from the newest full snapshot.
     columns:
       - name: courier_id
+        description: "[Source] Courier ID."
         data_tests: [unique, not_null]
+      - name: full_name
+        description: "[Source] Personal data."
+      - name: phone_number
+        description: "[Source] Personal data."
+      - name: city
+        description: "[Source] The courier's city."
+      - name: vehicle_type
+        description: "[Profiled] bicycle, scooter or motorcycle."
+      - name: created_at
+        description: "[Source] When the courier joined."
 
   - name: stg_supabase__orders
+    description: One row per order, latest version by updated_at.
     columns:
       - name: order_id
+        description: "[Source] Order ID."
         data_tests: [unique, not_null]
       - name: user_id
+        description: "[Source] The customer who ordered."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__users'), field: user_id } }
       - name: restaurant_id
+        description: "[Source] The restaurant that cooked it."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
       - name: courier_id
+        description: >-
+          [Profiled] The courier. Empty on 437 orders, all still at status placed.
         data_tests:
           - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
       - name: promo_code
+        description: >-
+          [Calculated] Upper-cased and trimmed to match the promo sheet. Empty when no promo
+          was used (11,217 orders).
         data_tests:
           - relationships: { arguments: { to: ref('stg_sheets__promos'), field: promo_code } }
       - name: order_status
+        description: >-
+          [Profiled] placed, preparing, picked_up, delivered or cancelled. 2,000 orders never
+          reached delivered or cancelled; see fct_data_checks.
         data_tests:
           - accepted_values:
               arguments: { values: [placed, preparing, picked_up, delivered, cancelled] }
+      - name: subtotal_amount
+        description: "[Source] Food total, EUR."
+      - name: delivery_fee
+        description: "[Source] Delivery fee charged to the customer, EUR."
+      - name: discount_amount
+        description: "[Source] Promo discount, EUR."
+      - name: total_amount
+        description: "[Profiled] subtotal_amount + delivery_fee - discount_amount, for every order."
+      - name: delivery_latitude
+        description: "[Source] Drop-off point. Not in the source documentation."
+      - name: delivery_longitude
+        description: "[Source] Drop-off point. Not in the source documentation."
+      - name: placed_at
+        description: "[Source] Customer placed the order."
+      - name: preparing_at
+        description: "[Source] Restaurant started preparing."
+      - name: picked_up_at
+        description: "[Source] Courier collected the food."
       - name: delivered_at
+        description: "[Source] Food handed over. Filled for every delivered order."
         data_tests:
           - not_null: { config: { where: "order_status = 'delivered'" } }
       - name: cancelled_at
+        description: "[Source] Order cancelled. Filled for every cancelled order."
         data_tests:
           - not_null: { config: { where: "order_status = 'cancelled'" } }
+      - name: updated_at
+        description: "[Source] Last change to the row; picks the latest version."
 
   - name: stg_supabase__order_items
+    description: One row per line on an order, from the newest full snapshot.
     columns:
       - name: order_item_id
+        description: "[Source] Line ID."
         data_tests: [unique, not_null]
       - name: order_id
+        description: "[Source] The order the line belongs to."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: item_name
+        description: "[Source] What was ordered."
+      - name: item_category
+        description: "[Profiled] 4 categories. Not fixed per item: the same item can appear in two."
+      - name: quantity
+        description: "[Source] Units ordered."
+      - name: unit_price
+        description: "[Source] Price per unit, EUR."
+      - name: line_total
+        description: "[Profiled] Lines add up to the order subtotal on every order."
+      - name: created_at
+        description: "[Source] When the line was added."
 
   - name: stg_supabase__payments
+    description: >-
+      One row per payment attempt, latest version by updated_at. A declined card and its
+      retry are two rows for one order.
     columns:
       - name: payment_id
+        description: "[Source] Payment attempt ID."
         data_tests: [unique, not_null]
       - name: order_id
+        description: "[Source] The order being paid."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: payment_method
+        description: "[Profiled] card, wallet, bank_transfer or cash_on_delivery."
       - name: payment_status
+        description: >-
+          [Profiled] succeeded or failed. No order has two successful payments.
         data_tests:
           - accepted_values: { arguments: { values: [succeeded, failed] } }
+      - name: amount
+        description: "[Profiled] Equals the order total on every successful payment."
+      - name: currency
+        description: "[Profiled] Always EUR."
+      - name: provider_txn_ref
+        description: "[Source] The payment provider's reference."
+      - name: attempt_number
+        description: "[Source] 1 for the first try, 2 for a retry."
+      - name: created_at
+        description: "[Source] When the attempt was made."
+      - name: updated_at
+        description: "[Source] Last change to the row; picks the latest version."
 
   - name: stg_sheets__promos
+    description: One row per promo code, from the newest copy of the sheet.
     columns:
+      - name: campaign_promo_id
+        description: "[Source] Row ID in the sheet."
+      - name: campaign_name
+        description: "[Source] Marketing campaign."
       - name: promo_code
+        description: "[Calculated] Upper-cased and trimmed: the sheet mixes WELCOME15 and save20."
         data_tests: [unique, not_null]
+      - name: discount_type
+        description: "[Profiled] percentage or fixed_amount."
+      - name: discount_value
+        description: "[Source] Percent or EUR, by discount_type. Values don't match the code names."
+      - name: min_order_subtotal
+        description: >-
+          [Source] The spend the code requires, EUR. Not always enforced; see fct_data_checks.
+      - name: start_date
+        description: "[Source] First valid day."
+      - name: end_date
+        description: "[Source] Last valid day."
+      - name: target_city
+        description: "[Source] City the campaign targets."
 
   - name: stg_sheets__commission_contracts
+    description: >-
+      One row per contract, from the newest copy of the sheet. Two per restaurant: the rate
+      changed on 2026-10-17.
     columns:
       - name: contract_id
+        description: "[Source] Contract ID."
         data_tests: [unique, not_null]
       - name: restaurant_id
+        description: "[Calculated] Cleaned to match Supabase IDs."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
+      - name: restaurant_name
+        description: "[Source] As typed in the sheet."
+      - name: commission_pct
+        description: "[Source] CDEBite's cut of the food subtotal, percent."
+      - name: onboarding_fee
+        description: "[Source] One-off fee to join, EUR. Not counted per order."
+      - name: effective_from
+        description: "[Source] First day the rate applies."
+      - name: effective_to
+        description: "[Source] Last day the rate applies. 2099-12-31 means still active."
 
   - name: stg_sheets__courier_shifts
+    description: One row per courier shift, from the newest copy of the sheet.
     columns:
       - name: shift_id
+        description: "[Source] Shift ID."
         data_tests: [unique, not_null]
-      - name: shift_start_at
-        data_tests: [not_null]
       - name: courier_id
+        description: "[Calculated] Cleaned to match Supabase IDs."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
+      - name: city
+        description: "[Source] City worked."
+      - name: vehicle_type
+        description: "[Source] Vehicle on the shift."
+      - name: shift_start_at
+        description: >-
+          [Assumed] Shift start. The sheet has no time zone; read as UTC, as the refunds
+          sheet proved to be.
+        data_tests: [not_null]
+      - name: shift_end_at
+        description: "[Source] Shift end. Can be after midnight."
+      - name: base_hourly_rate
+        description: "[Source] Courier pay per hour, EUR."
+      - name: peak_bonus_per_order
+        description: >-
+          [Source] Bonus per peak-time order, EUR. Not used: no peak rule is defined.
 
   - name: stg_sheets__refunds
+    description: One row per support ticket, from the newest copy of the sheet.
     columns:
       - name: ticket_id
+        description: "[Source] Ticket ID."
         data_tests: [unique, not_null]
       - name: order_id
-        description: Cleaned from hand-typed IDs; every refund must match an order.
+        description: >-
+          [Calculated] Cleaned from hand-typed IDs (leading #, capitals); every refund must
+          match an order.
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: reason
+        description: "[Profiled] late_delivery, cold_food, missing_item or wrong_order."
+      - name: refund_amount
+        description: "[Source] EUR. Never larger than the order total."
+      - name: status
+        description: "[Profiled] approved or pending. Only approved refunds reduce profit."
+      - name: created_at
+        description: >-
+          [Profiled] When the ticket was opened, to the minute. Read as UTC, no ticket comes
+          before its delivery; read as Lisbon time, 23 would.
 
   - name: stg_events__app_events
+    description: One row per app event.
     columns:
       - name: event_id
+        description: "[Source] Event ID."
         data_tests: [unique, not_null]
+      - name: session_id
+        description: "[Source] One visit to the app."
       - name: user_id
+        description: "[Source] Who used the app."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__users'), field: user_id } }
       - name: order_id
+        description: "[Profiled] Filled only on order events: 15,500 of 77,490."
         data_tests:
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
       - name: restaurant_id
+        description: "[Source] The restaurant being looked at, if any."
         data_tests:
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
+      - name: event_name
+        description: >-
+          [Profiled] app_opened, restaurant_viewed, item_added, checkout_started or
+          order_placed: the funnel steps.
       - name: promo_code
+        description: "[Calculated] Upper-cased and trimmed to match the promo sheet."
         data_tests:
           - relationships: { arguments: { to: ref('stg_sheets__promos'), field: promo_code } }
+      - name: device_platform
+        description: "[Profiled] ios, android or web."
+      - name: app_version
+        description: "[Source] App version on the device."
+      - name: city
+        description: "[Source] City of the session."
+      - name: event_properties
+        description: "[Calculated] Extra details, stored as text in the source, parsed to JSON."
+      - name: event_at
+        description: "[Source] When the event happened on the device."
+      - name: ingested_at
+        description: "[Source] When the event reached the server."
 
   - name: stg_events__gps_pings
+    description: >-
+      One row per courier position. A device retry resends the same ping with a new ping_id;
+      the first copy is kept, because its received_at is the true arrival time.
     columns:
       - name: ping_id
+        description: "[Source] Ping ID. Not enough to find resends: a resend has a new one."
         data_tests: [unique, not_null]
       - name: courier_id
+        description: "[Source] The courier sending the ping."
         data_tests:
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
       - name: order_id
+        description: "[Profiled] The order being delivered. Filled on every ping."
         data_tests:
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: courier_status
+        description: "[Profiled] delivering or delivered."
+      - name: latitude
+        description: "[Source] Position."
+      - name: longitude
+        description: "[Source] Position."
+      - name: speed_kmh
+        description: "[Source] Speed reported by the device."
+      - name: heading_deg
+        description: "[Source] Direction of travel, degrees."
+      - name: accuracy_m
+        description: "[Source] How precise the position is, metres."
+      - name: battery_pct
+        description: "[Source] Phone battery."
+      - name: pinged_at
+        description: "[Source] When the device took the position."
+      - name: received_at
+        description: "[Source] When the ping arrived. The earliest copy is kept."

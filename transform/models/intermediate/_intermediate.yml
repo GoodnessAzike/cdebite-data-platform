@@ -5,9 +5,17 @@ models:
     description: Courier pay per delivered order, for orders inside a recorded shift.
     columns:
       - name: order_id
+        description: "[Source] A delivered order inside a recorded courier shift."
         data_tests:
           - unique
           - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: shift_id
+        description: "[Source] The shift that covers the delivery time, from the shift sheet."
+      - name: orders_in_shift
+        description: "[Calculated] Delivered orders inside the same shift."
       - name: courier_cost
+        description: >-
+          [Assumed] Shift hours x base_hourly_rate, split evenly across orders_in_shift.
+          The peak bonus is left out: no peak rule is defined.
         data_tests: [not_null]

@@ -1,5 +1,7 @@
 # CDEBite Data Platform
 
+CDEBite is a food delivery marketplace in four Portuguese cities: customers order from restaurants in its app, and its couriers deliver. It earns a commission from the restaurant and a delivery fee from the customer, and pays the courier and any promo discount.
+
 **4 in 5 deliveries happened while no courier was on shift.**
 
 12,402 orders were delivered in October. Only 2,327 of them fall inside a courier shift on CDEBite's shift sheet. Shifts start between 08:00 and 19:00; orders arrive around the clock. Either couriers deliver outside paid hours, or the sheet that pays them is incomplete. Until that is settled, the cost of a delivery can't be worked out.
@@ -68,7 +70,7 @@ Found by profiling each source before modelling. Each one is now tested or handl
 
 ## Design
 
-Every decision, the alternative not chosen, what was verified, and what each choice becomes at scale: [design/](design/README.md).
+Every decision and why, what was verified, and what each choice becomes at scale: [design/](design/README.md).
 
 ## Repository
 

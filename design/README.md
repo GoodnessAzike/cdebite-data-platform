@@ -1,6 +1,6 @@
 # Design
 
-How CDEBite is built and why: each decision, the alternative, and what was verified.
+How CDEBite is built and why: each decision and why, and what was verified.
 
 | Page | Covers |
 |---|---|

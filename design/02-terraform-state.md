@@ -9,14 +9,14 @@ State bucket `cdebite-tfstate-a804`: one state file per stack (`aws/`, `aws-secr
 
 ## Decisions
 
-| Decision | Why | Not chosen |
-|---|---|---|
-| State bucket made by hand | One-off job; a bootstrap config or HCP Terraform is extra work for one bucket | Bootstrap config, HCP Terraform |
-| Made with the CLI | Leaves a record of how it was made | Console clicks |
-| Lock file (`use_lockfile`) | Two runs can't change state at once | No locking |
-| Versioning | Bring back a broken state file | No versioning |
-| Public access blocked, SSE-S3 | No reason to be public; SSE-S3 is free and simpler | SSE-KMS |
-| Every plan read before apply; any destroy must be intended | Apply can destroy or replace live resources | Applying without reading |
+| Decision | Why |
+|---|---|
+| State bucket made by hand | One-off job; a bootstrap config or HCP Terraform is extra work for one bucket |
+| Made with the CLI | Leaves a record of how it was made |
+| Lock file (`use_lockfile`) | Two runs can't change state at once |
+| Versioning | Bring back a broken state file |
+| Public access blocked, SSE-S3 | No reason to be public; SSE-S3 is free and simpler |
+| Every plan read before apply; any destroy must be intended | Apply can destroy or replace live resources |
 
 ## Verified
 

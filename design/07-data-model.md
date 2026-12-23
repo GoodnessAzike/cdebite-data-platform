@@ -22,14 +22,14 @@ How the staging tables connect. Every line is a relationships test, so a row poi
 
 ## Decisions
 
-| Decision | Why | Not chosen |
-|---|---|---|
-| Courier cost in intermediate | Two marts need the same join, written once | The join inside each mart |
-| Keep `stg_supabase__users` with no mart reading it | Repeat customers and VIP use are the next questions | Drop it until a mart needs it |
-| Keep `stg_events__gps_pings` with no mart reading it | Route distance is the next delay question | Drop it; the speed check reads raw |
-| `not_null` on the 9 foreign keys | An empty link passes the relationships test, then drops out of every join | Relationships tests alone |
-| Relationships tests on the 4 event links | Without them, a broken link makes the funnel wrong and nobody notices | Trust the app to log real IDs |
-| Data checks read raw refunds and GPS | Staging removes the bad rows, so only raw can count them | Count after staging (always 0) |
+| Decision | Why |
+|---|---|
+| Courier cost in intermediate | Two marts need the same join, written once |
+| Keep `stg_supabase__users` with no mart reading it | Repeat customers and VIP use are the next questions |
+| Keep `stg_events__gps_pings` with no mart reading it | Route distance is the next delay question |
+| `not_null` on the 9 foreign keys | An empty link passes the relationships test, then drops out of every join |
+| Relationships tests on the 4 event links | Without them, a broken link makes the funnel wrong and nobody notices |
+| Data checks read raw refunds and GPS | Staging removes the bad rows, so only raw can count them |
 
 ## Verified
 
