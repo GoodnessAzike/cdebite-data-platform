@@ -4,7 +4,9 @@
 
 locals {
   github_owner = "https://github.com/GoodnessAzike/"
-  app_sha      = filesha1("${path.module}/../../dashboard/app.py")
+  app_sha = sha1(join("", [
+    for f in ["app.py", "environment.yml"] : filesha1("${path.module}/../../dashboard/${f}")
+  ]))
 }
 
 resource "snowflake_schema" "apps" {
@@ -79,18 +81,19 @@ resource "snowflake_grant_privileges_to_account_role" "dashboard_repo" {
   }
 }
 
-# Snowflake copies the app's files once, at create. A change to app.py changes this statement,
-# so the next apply fetches main and recreates the app from it.
+# Snowflake copies the app's files once, at create. A change to a dashboard file changes
+# this statement, so the next apply fetches main and recreates the app from it.
 resource "snowflake_execute" "dashboard" {
   provider = snowflake.dashboard
   execute  = <<-SQL
     EXECUTE IMMEDIATE $$
     BEGIN
-      -- app.py ${local.app_sha}
+      -- dashboard files ${local.app_sha}
       ALTER GIT REPOSITORY ${snowflake_git_repository.cdebite.fully_qualified_name} FETCH;
       CREATE OR REPLACE STREAMLIT CDEBITE.APPS.CDEBITE_DASHBOARD
         FROM '@${snowflake_git_repository.cdebite.fully_qualified_name}/branches/main/dashboard/'
         MAIN_FILE = 'app.py'
+        RUNTIME_NAME = 'SYSTEM$WAREHOUSE_RUNTIME'
         QUERY_WAREHOUSE = ${snowflake_warehouse.cdebite.name}
         TITLE = 'CDEBite';
       ALTER STREAMLIT CDEBITE.APPS.CDEBITE_DASHBOARD ADD LIVE VERSION FROM LAST;

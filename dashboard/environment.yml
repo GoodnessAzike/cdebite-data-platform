@@ -1,0 +1,8 @@
+# Packages for the warehouse runtime, from Snowflake's Anaconda channel.
+name: cdebite_dashboard
+channels:
+  - snowflake
+dependencies:
+  - streamlit
+  - snowflake-snowpark-python
+  - pandas
