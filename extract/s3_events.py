@@ -2,11 +2,13 @@
 
 Files sit in one folder per day, but a late event can land in an older folder. Each run reads
 the last few day folders and keeps the rows that arrived inside the run's window.
+
+A day with no new events still writes a file, with 0 rows: a missing file means the extract
+never ran, not that the day was quiet.
 """
 
 import argparse
 import io
-import itertools
 import json
 import logging
 from collections.abc import Iterator
@@ -25,6 +27,46 @@ LOOKBACK_DAYS = 3
 
 # Dataset -> the column that says when each row arrived.
 DATASETS = {"app_events": "ingested_at", "driver_gps_pings": "received_at"}
+
+UTC_TIME = pa.timestamp("us", tz="UTC")
+TEXT = pa.large_string()
+
+# The columns each file must have. A source file with other columns fails the cast loudly.
+SCHEMAS = {
+    "app_events": pa.schema(
+        [
+            ("event_id", TEXT),
+            ("session_id", TEXT),
+            ("user_id", TEXT),
+            ("order_id", TEXT),
+            ("restaurant_id", TEXT),
+            ("event_name", TEXT),
+            ("event_timestamp", UTC_TIME),
+            ("ingested_at", UTC_TIME),
+            ("promo_code", TEXT),
+            ("device_platform", TEXT),
+            ("app_version", TEXT),
+            ("city", TEXT),
+            ("event_properties", TEXT),
+        ]
+    ),
+    "driver_gps_pings": pa.schema(
+        [
+            ("ping_id", TEXT),
+            ("courier_id", TEXT),
+            ("order_id", TEXT),
+            ("ping_timestamp", UTC_TIME),
+            ("received_at", UTC_TIME),
+            ("latitude", pa.float64()),
+            ("longitude", pa.float64()),
+            ("speed_kmh", pa.float64()),
+            ("heading_deg", pa.float64()),
+            ("accuracy_m", pa.float64()),
+            ("courier_status", TEXT),
+            ("battery_pct", pa.int64()),
+        ]
+    ),
+}
 
 log = logging.getLogger(__name__)
 
@@ -59,33 +101,25 @@ def source_client():
     )
 
 
-def read_window(s3, dataset: str, start: datetime, end: datetime) -> Iterator[pa.Table]:
+def read_window(s3, dataset: str, start: datetime, end: datetime) -> Iterator[pa.RecordBatch]:
     column = DATASETS[dataset]
     for prefix in day_prefixes(dataset, start, end):
         listing = s3.list_objects_v2(Bucket=SOURCE_BUCKET, Prefix=prefix)
         for item in listing.get("Contents", []):
             body = s3.get_object(Bucket=SOURCE_BUCKET, Key=item["Key"])["Body"].read()
-            yield in_window(pq.read_table(io.BytesIO(body)), column, start, end)
+            data = pq.read_table(io.BytesIO(body)).cast(SCHEMAS[dataset])
+            yield from in_window(data, column, start, end).to_batches()
 
 
 def main(start: datetime, end: datetime) -> None:
     s3 = source_client()
     for dataset in DATASETS:
-        tables = read_window(s3, dataset, start, end)
-        first = next(tables, None)
-        if first is None:
-            log.warning("%s: no files in %s to %s", dataset, start, end)
-            continue
-
-        # Every day's file must have the same columns; cast fails loudly if one doesn't.
-        schema = first.schema
-        batches = (
-            batch
-            for table in itertools.chain([first], tables)
-            for batch in table.cast(schema).to_batches()
-        )
         path, rows = write_raw_batches(
-            batches, schema, source=SOURCE, table=dataset, load_date=end.date()
+            read_window(s3, dataset, start, end),
+            SCHEMAS[dataset],
+            source=SOURCE,
+            table=dataset,
+            load_date=end.date(),
         )
         log.info("%s: %d rows -> %s", dataset, rows, path)
 

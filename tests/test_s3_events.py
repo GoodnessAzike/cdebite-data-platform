@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
-from extract.s3_events import day_prefixes, in_window
+from extract import common, s3_events
+from extract.s3_events import SCHEMAS, day_prefixes, in_window
 
 START = datetime(2026, 12, 21, 6, 15, tzinfo=UTC)
 END = datetime(2026, 12, 22, 6, 15, tzinfo=UTC)
@@ -30,3 +32,30 @@ def test_in_window_keeps_start_and_drops_end():
     kept = in_window(data, "ingested_at", START, END)
 
     assert kept["event_id"].to_pylist() == ["b", "c"]
+
+
+class NoNewFiles:
+    def list_objects_v2(self, **_):
+        return {}
+
+
+class CaptureUpload:
+    def __init__(self):
+        self.files = {}
+
+    def upload_file(self, path, bucket, key):
+        self.files[key] = pq.read_table(path)
+
+
+def test_quiet_day_still_writes_an_empty_file(monkeypatch):
+    upload = CaptureUpload()
+    monkeypatch.setenv("RAW_BUCKET", "raw")
+    monkeypatch.setattr(s3_events, "source_client", NoNewFiles)
+    monkeypatch.setattr(common.boto3, "client", lambda service: upload)
+
+    s3_events.main(START, END)
+
+    for dataset, schema in SCHEMAS.items():
+        written = upload.files[f"s3_events/{dataset}/load_date=2026-12-22/{dataset}.parquet"]
+        assert written.num_rows == 0
+        assert written.column_names == schema.names + ["_loaded_at", "_source"]
