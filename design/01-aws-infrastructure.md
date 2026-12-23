@@ -32,7 +32,3 @@
 | Now | Grows to | When |
 |---|---|---|
 | One AWS account | Separate dev and prod accounts | More than one engineer changing infrastructure |
-
-## Not built yet
-
-EC2, CloudWatch alarm, Snowflake role.
