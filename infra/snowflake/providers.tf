@@ -34,8 +34,6 @@ provider "snowflake" {
   authenticator     = "SNOWFLAKE_JWT"
   private_key       = local.snowflake_login.private_key
   role              = "SYSADMIN"
-  # The dashboard deploy runs a Snowflake script, and scripts need a warehouse.
-  warehouse = "CDEBITE_WH"
 }
 
 # Roles, users and grants.
@@ -47,6 +45,19 @@ provider "snowflake" {
   authenticator     = "SNOWFLAKE_JWT"
   private_key       = local.snowflake_login.private_key
   role              = "SECURITYADMIN"
+}
+
+# The dashboard. A Streamlit app runs as the role that owns it, and ownership can't be
+# transferred, so the app is created under the role it runs as.
+provider "snowflake" {
+  alias             = "dashboard"
+  organization_name = local.snowflake_login.organization_name
+  account_name      = local.snowflake_login.account_name
+  user              = local.snowflake_login.user
+  authenticator     = "SNOWFLAKE_JWT"
+  private_key       = local.snowflake_login.private_key
+  role              = "CDEBITE_DASHBOARD"
+  warehouse         = "CDEBITE_WH" # the deploy runs a Snowflake script, which needs one
 }
 
 provider "aws" {

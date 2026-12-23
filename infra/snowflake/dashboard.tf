@@ -1,6 +1,6 @@
 # The dashboard: Streamlit in Snowflake, deployed from this repository's main branch.
 # Snowflake reads the public repository directly, so no key or upload is needed anywhere.
-# The app runs with its owner's rights: CDEBITE_DASHBOARD, which can only read the marts.
+# The app is created by, and runs as, CDEBITE_DASHBOARD, which can only read the marts.
 
 locals {
   github_owner = "https://github.com/GoodnessAzike/"
@@ -52,19 +52,38 @@ resource "snowflake_grant_privileges_to_account_role" "dashboard_objects" {
   }
 }
 
+# Terraform logs in as this role to deploy the app.
+resource "snowflake_grant_account_role" "dashboard_to_terraform" {
+  provider  = snowflake.securityadmin
+  role_name = snowflake_account_role.dashboard.name
+  user_name = "TERRAFORM_SVC"
+}
+
 resource "snowflake_grant_privileges_to_account_role" "dashboard_apps_schema" {
   provider          = snowflake.securityadmin
   account_role_name = snowflake_account_role.dashboard.name
-  privileges        = ["USAGE"]
+  privileges        = ["USAGE", "CREATE STREAMLIT"]
   on_schema {
     schema_name = snowflake_schema.apps.fully_qualified_name
+  }
+}
+
+# Fetch main and read the app's files from it.
+resource "snowflake_grant_privileges_to_account_role" "dashboard_repo" {
+  provider          = snowflake.securityadmin
+  account_role_name = snowflake_account_role.dashboard.name
+  privileges        = ["READ", "WRITE"]
+  on_schema_object {
+    object_type = "GIT REPOSITORY"
+    object_name = snowflake_git_repository.cdebite.fully_qualified_name
   }
 }
 
 # Snowflake copies the app's files once, at create. A change to app.py changes this statement,
 # so the next apply fetches main and recreates the app from it.
 resource "snowflake_execute" "dashboard" {
-  execute = <<-SQL
+  provider = snowflake.dashboard
+  execute  = <<-SQL
     EXECUTE IMMEDIATE $$
     BEGIN
       -- app.py ${local.app_sha}
@@ -75,16 +94,16 @@ resource "snowflake_execute" "dashboard" {
         QUERY_WAREHOUSE = ${snowflake_warehouse.cdebite.name}
         TITLE = 'CDEBite';
       ALTER STREAMLIT CDEBITE.APPS.CDEBITE_DASHBOARD ADD LIVE VERSION FROM LAST;
-      GRANT OWNERSHIP ON STREAMLIT CDEBITE.APPS.CDEBITE_DASHBOARD
-        TO ROLE ${snowflake_account_role.dashboard.name} COPY CURRENT GRANTS;
     END;
     $$
   SQL
-  revert  = "DROP STREAMLIT IF EXISTS CDEBITE.APPS.CDEBITE_DASHBOARD"
+  revert   = "DROP STREAMLIT IF EXISTS CDEBITE.APPS.CDEBITE_DASHBOARD"
 
   depends_on = [
     snowflake_grant_account_role.dashboard_to_sysadmin,
     snowflake_grant_privileges_to_account_role.dashboard_objects,
     snowflake_grant_privileges_to_account_role.dashboard_apps_schema,
+    snowflake_grant_privileges_to_account_role.dashboard_repo,
+    snowflake_grant_account_role.dashboard_to_terraform,
   ]
 }
