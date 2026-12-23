@@ -49,7 +49,9 @@ resource "aws_instance" "airflow" {
   lifecycle {
     # A new Ubuntu image shouldn't replace a running server.
     # Update on purpose: terraform apply -replace=aws_instance.airflow
-    ignore_changes = [ami]
+    # A stopped server has no public IP, which AWS reports as false; it gets a new one at
+    # every start, so this only matters at creation.
+    ignore_changes = [ami, associate_public_ip_address]
   }
 }
 

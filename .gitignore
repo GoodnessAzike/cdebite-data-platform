@@ -20,6 +20,7 @@ __pycache__/
 
 # Terraform: state files can hold secrets
 .terraform/
+.build/
 *.tfstate
 *.tfstate.*
 *.tfvars
