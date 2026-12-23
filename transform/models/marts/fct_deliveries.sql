@@ -1,5 +1,6 @@
 -- Blind spot 2: why are deliveries slow? One row per delivered order, split into kitchen and
--- ride time. No "late" label: CDEBite has no delivery promise defined, so only facts are shown.
+-- ride time. CDEBite has no delivery promise defined; is_late uses 60 minutes from placement, an
+-- assumption the source owner allowed, set in dbt_project.yml so the business can change it.
 -- typical_prep_minutes is the restaurant's own average from the app, not a proven promise.
 -- "Slower than usual" means above the 90th percentile: per restaurant for the kitchen, because
 -- the restaurant is what changes kitchen time; across all orders for the ride, because nothing
@@ -54,5 +55,6 @@ select
         over (partition by restaurant_id) as restaurant_kitchen_p90,
     percentile_cont(0.9) within group (order by ride_minutes) over () as ride_p90,
     kitchen_minutes > restaurant_kitchen_p90 as kitchen_slower_than_usual,
-    ride_minutes > ride_p90 as ride_slower_than_usual
+    ride_minutes > ride_p90 as ride_slower_than_usual,
+    total_minutes > {{ var('late_after_minutes') }} as is_late
 from timed

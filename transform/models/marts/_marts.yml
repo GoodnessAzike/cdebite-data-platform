@@ -25,6 +25,8 @@ models:
         data_tests: [not_null]
       - name: distance_km
         data_tests: [not_null]
+      - name: is_late
+        data_tests: [not_null]
 
   - name: fct_checkout_funnel
     description: Blind spot 3. One row per app session with the furthest step reached.
