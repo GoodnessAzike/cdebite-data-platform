@@ -2,7 +2,7 @@
 
 **4 in 5 deliveries happened while no courier was on shift.**
 
-12,402 orders were delivered in October. Only 2,327 of them fall inside a courier shift on CDEBite's shift sheet. Shifts start between 08:00 and 19:00; orders arrive around the clock. Either couriers deliver outside paid hours, or the sheet that pays them is incomplete. Until that is settled, nobody at CDEBite can say what a delivery costs.
+12,402 orders were delivered in October. Only 2,327 of them fall inside a courier shift on CDEBite's shift sheet. Shifts start between 08:00 and 19:00; orders arrive around the clock. Either couriers deliver outside paid hours, or the sheet that pays them is incomplete. Until that is settled, the cost of a delivery can't be worked out.
 
 This platform brings CDEBite's three disconnected sources into one warehouse, tests them every day at 06:15 UTC, and answers four business questions from numbers that can be traced back to the source.
 
@@ -28,7 +28,7 @@ The answers are on a dashboard in Snowflake, one tab per question: [`dashboard/a
 
 The AWS side, with every role and network rule: [design/01](design/01-aws-infrastructure.md).
 
-Every day, with nobody involved (times in UTC):
+Every day, times in UTC:
 
 1. **06:00** A scheduler starts the Airflow server. At boot it pulls the image CD last published.
 2. **06:15** The DAG extracts the last 24 hours from Google Sheets, Supabase and S3 into the raw bucket, as Parquet, one folder per day.
@@ -40,7 +40,7 @@ A failed task retries once, then emails the task, the run and the error.
 
 | Layer | Tool | Why this one |
 |---|---|---|
-| Infrastructure | Terraform, 3 stacks | Nothing exists that is not in code. CI plans every pull request; main is protected |
+| Infrastructure | Terraform, 3 stacks | Every resource is in code. CI plans every pull request; main is protected |
 | Orchestration | Airflow 3 on EC2 | One server, on for about 10 minutes a day. 0 inbound ports; reached through Session Manager |
 | Raw storage | S3, versioned | Every file can be recovered. That recovered real data on 22 Dec |
 | Warehouse | Snowflake | Reads the raw bucket through its own AWS role: no AWS keys in Snowflake |
@@ -50,8 +50,6 @@ A failed task retries once, then emails the task, the run and the error.
 | Delivery | GitHub Actions | CI plans and tests; CD builds the Airflow image and publishes it by commit ID |
 
 ## Incident: 22 Dec
-
-The first scheduled run in AWS failed, and it was meant to.
 
 The 22 Dec backfill (a full load run by hand at 03:45 UTC) and the first scheduled run used the same load date, so the daily file replaced the backfill in the raw bucket. The daily window held 0 orders, and loading it removed every order from Snowflake. dbt's relationship tests then found 662 refunds and every order item pointing at orders that no longer existed, and stopped the run before the marts were rebuilt. The alert email went out, the server stopped, and the marts kept the previous day's numbers.
 

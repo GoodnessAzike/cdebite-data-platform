@@ -46,7 +46,7 @@ A rule goes in as a test when bad rows would make a number wrong. It goes in as 
 | A record with one wrong value is unusable, not 90% right | Checks count failing rows, not failing fields | same, the Chevron case |
 | Quality is more than accuracy | Trust tab (accuracy), "Marts last rebuilt" (timeliness), captions such as "late = 60 minutes" (interpretability), read-only dashboard role (access security) | Wang & Strong, [Beyond Accuracy](https://doi.org/10.1080/07421222.1996.11518099), 1996 |
 | A value cleaned to a format can still be wrong | Refunds are checked against the order they claim: it must exist, the refund can't come first or be larger | O'Brien, Data Quality Under the Lens, Real World Data Science, Dec 2026 |
-| A marketplace lives or dies by orders completed | Placed to delivered, 80%; the 12.9% that never finished is a check | Croll & Yoskovitz, Lean Analytics, ch. 13 |
+| A marketplace earns only when an order is completed | Placed to delivered, 80%; the 12.9% that never finished is a check | Croll & Yoskovitz, Lean Analytics, ch. 13 |
 
 ## Verified
 
