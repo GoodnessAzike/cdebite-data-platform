@@ -18,3 +18,13 @@ models:
     marts:
       +schema: marts
       +materialized: table
+      +grants:
+        select: ["CDEBITE_DASHBOARD"]
+
+# The dashboard reads the marts only. dbt owns the MARTS schema, so it grants its use.
+on-run-end:
+  - "grant usage on schema {{ target.database }}.marts to role CDEBITE_DASHBOARD"
+
+vars:
+  # No delivery promise exists at CDEBite; 60 minutes is an agreed analytical assumption.
+  late_after_minutes: 60

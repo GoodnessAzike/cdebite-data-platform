@@ -72,8 +72,9 @@ checks as (
     select
         'GPS ping resent by the device (removed in staging)',
         'delivery times',
-        (select count(*) from {{ source('raw', 's3_events_driver_gps_pings') }}),
-        (select count(*) from {{ source('raw', 's3_events_driver_gps_pings') }})
+        -- Distinct ping IDs: the same file loaded twice is a copy, not a device resend.
+        (select count(distinct ping_id) from {{ source('raw', 's3_events_driver_gps_pings') }}),
+        (select count(distinct ping_id) from {{ source('raw', 's3_events_driver_gps_pings') }})
             - (select count(*) from {{ ref('stg_events__gps_pings') }})
 
     union all
