@@ -9,13 +9,13 @@ Supabase, Google service account and CDE's read keys, in SSM under `/production/
 
 ## Decisions
 
-| Decision | Why | Not chosen |
-|---|---|---|
-| Write-only values (`value_wo`) | Never lands in state | Value in code; placeholder + CLI |
-| Loaded from private files by `scripts/tf_secrets.sh` | Nothing typed, nothing printed | Typing them |
-| One path for all secrets | Clear owner; one permission covers them | `/cdebite/prod/` |
-| Supabase login as one secret | Parts change together; read at once | Four secrets |
-| Own stack, own state | CI never reads them | CI role reading secrets |
+| Decision | Why |
+|---|---|
+| Write-only values (`value_wo`) | Never lands in state |
+| Loaded from private files by `scripts/tf_secrets.sh` | Nothing typed, nothing printed |
+| One path for all secrets | Clear owner; one permission covers them |
+| Supabase login as one secret | Parts change together; read at once |
+| Own stack, own state | CI never reads them |
 
 Change a secret: update the file, raise `value_wo_version`, apply.
 

@@ -1,47 +1,195 @@
 version: 2
 
+# Each description starts with where its meaning comes from:
+# [Source] copied from the source system, [Calculated] worked out here,
+# [Profiled] a rule confirmed by querying the data, [Assumed] a choice made where no rule exists.
+
 models:
   - name: fct_order_profit
     description: Blind spot 1. One row per delivered order with what CDEBite kept.
     columns:
       - name: order_id
+        description: "[Source] Supabase orders."
         data_tests: [unique, not_null]
+      - name: restaurant_id
+        description: "[Source] Supabase orders."
+      - name: restaurant_name
+        description: "[Source] Supabase restaurants."
+      - name: city
+        description: "[Source] The restaurant's city, from Supabase restaurants."
+      - name: courier_id
+        description: "[Source] Supabase orders."
+      - name: placed_at
+        description: "[Source] When the customer placed the order, UTC."
+      - name: subtotal_amount
+        description: "[Source] Food total before fees and discount, EUR."
+      - name: total_amount
+        description: "[Profiled] What the customer paid: subtotal + delivery fee - discount, EUR. Holds for every order."
       - name: commission_pct
-        description: From the contract valid on the order date. Every order must find one.
+        description: >-
+          [Source] The restaurant's commission rate from the contract valid on the order date.
+          Every order must find one.
         data_tests: [not_null]
+      - name: commission_amount
+        description: "[Calculated] subtotal_amount x commission_pct / 100, rounded to the cent."
+      - name: delivery_fee
+        description: "[Assumed] Delivery fee charged to the customer, counted as CDEBite income, EUR."
+      - name: discount_amount
+        description: "[Assumed] Promo discount on the order, counted as CDEBite cost, EUR."
+      - name: refund_amount
+        description: >-
+          [Assumed] Approved refunds only, 0 if none: a pending refund might still be rejected.
       - name: net_before_courier
+        description: >-
+          [Calculated] commission_amount + delivery_fee - discount_amount - refund_amount.
+          What CDEBite kept before paying the courier. Tested to add up to the cent.
         data_tests: [not_null]
       - name: courier_cost
-        description: Blank when no shift covers the delivery. Unknown, not zero.
+        description: >-
+          [Calculated] The shift's hourly pay split evenly across the orders delivered in it.
+          Blank when no shift covers the delivery: unknown, not zero.
+      - name: net_after_courier
+        description: >-
+          [Calculated] net_before_courier - courier_cost. Blank when courier_cost is blank.
+          Not shown on the dashboard: spread over the few orders inside a shift, it misleads.
       - name: has_shift
+        description: "[Profiled] False for 81% of deliveries: no recorded shift covers them."
         data_tests: [not_null]
 
   - name: fct_deliveries
     description: Blind spot 2. One row per delivered order, split into kitchen and ride time.
     columns:
       - name: order_id
+        description: "[Source] Supabase orders."
         data_tests: [unique, not_null]
+      - name: restaurant_id
+        description: "[Source] Supabase orders."
+      - name: restaurant_name
+        description: "[Source] Supabase restaurants."
+      - name: city
+        description: "[Source] The restaurant's city."
+      - name: courier_id
+        description: "[Source] Supabase orders."
+      - name: vehicle_type
+        description: "[Source] The courier's vehicle, from Supabase couriers."
+      - name: placed_at
+        description: "[Source] Order placed, UTC."
+      - name: picked_up_at
+        description: "[Source] Courier collected the food, UTC."
+      - name: delivered_at
+        description: "[Source] Food handed over, UTC."
+      - name: kitchen_minutes
+        description: "[Calculated] placed_at to picked_up_at, minutes, 1 decimal."
+      - name: ride_minutes
+        description: "[Calculated] picked_up_at to delivered_at, minutes, 1 decimal."
       - name: total_minutes
+        description: "[Calculated] placed_at to delivered_at, minutes, 1 decimal."
         data_tests: [not_null]
+      - name: typical_prep_minutes
+        description: >-
+          [Source] The restaurant's own average prep time from the app. Not a promise.
+      - name: prep_minutes_over_typical
+        description: "[Calculated] kitchen_minutes - typical_prep_minutes."
       - name: distance_km
+        description: >-
+          [Calculated] Straight-line (haversine) distance from restaurant to drop-off, km.
+          The real route is longer.
         data_tests: [not_null]
+      - name: is_batched
+        description: >-
+          [Calculated] The same courier was carrying another order at the same time.
+      - name: restaurant_kitchen_p90
+        description: >-
+          [Calculated] 90th percentile of kitchen_minutes for this restaurant: its own slow line.
+      - name: ride_p90
+        description: >-
+          [Calculated] 90th percentile of ride_minutes across all orders. One line for all,
+          because nothing in the data changes ride time.
+      - name: kitchen_slower_than_usual
+        description: "[Calculated] kitchen_minutes above restaurant_kitchen_p90."
+      - name: ride_slower_than_usual
+        description: "[Calculated] ride_minutes above ride_p90."
       - name: is_late
+        description: >-
+          [Assumed] total_minutes over 60. CDEBite has no delivery promise; 60 minutes is an
+          assumption the source owner allowed, set as late_after_minutes in dbt_project.yml.
         data_tests: [not_null]
 
   - name: fct_checkout_funnel
     description: Blind spot 3. One row per app session with the furthest step reached.
     columns:
       - name: session_id
+        description: "[Source] App events."
         data_tests: [unique, not_null]
+      - name: user_id
+        description: "[Source] App events."
+      - name: session_started_at
+        description: "[Calculated] The session's first event, UTC."
+      - name: opened_app
+        description: "[Calculated] The session has an app_opened event."
+      - name: viewed_restaurant
+        description: "[Calculated] The session has a restaurant_viewed event."
+      - name: added_item
+        description: "[Calculated] The session has an item_added event."
+      - name: started_checkout
+        description: "[Calculated] The session has a checkout_started event."
+      - name: placed_order
+        description: "[Calculated] The session has an order_placed event."
+      - name: order_id
+        description: "[Source] The order the session placed, if any."
+      - name: paid
+        description: >-
+          [Profiled] The order was not cancelled. No cancelled order has a successful payment,
+          and every other order has one.
+      - name: delivered
+        description: "[Calculated] The order's status is delivered."
 
   - name: fct_promo_performance
     description: Blind spot 3. One row per promo code, with how many customers came back.
     columns:
       - name: promo_code
+        description: "[Source] Promo sheet, cleaned to one casing in staging."
         data_tests: [unique, not_null]
+      - name: campaign_name
+        description: "[Source] Promo sheet."
+      - name: discount_type
+        description: "[Source] Promo sheet: percentage or fixed_amount."
+      - name: discount_value
+        description: >-
+          [Source] Promo sheet. Values don't match the names: SAVE20 and VIP25 give 5 off,
+          LUNCH10 and WEEKEND5 give 15%.
+      - name: min_order_subtotal
+        description: "[Source] Promo sheet: the spend the code requires, EUR."
+      - name: target_city
+        description: "[Source] Promo sheet."
+      - name: orders_placed
+        description: "[Calculated] Orders using the code, any status."
+      - name: orders_delivered
+        description: "[Calculated] Orders using the code that were delivered."
+      - name: customers
+        description: "[Calculated] Distinct customers who used the code."
+      - name: customers_came_back
+        description: >-
+          [Calculated] Customers who placed any later order after first using the code.
+      - name: came_back_pct
+        description: "[Calculated] customers_came_back / customers x 100, 1 decimal."
+      - name: discount_given
+        description: "[Calculated] Discount on delivered orders only, EUR."
+      - name: orders_below_min_spend
+        description: >-
+          [Calculated] Orders where the code was accepted below its minimum spend.
 
   - name: fct_data_checks
     description: Blind spot 4. One row per check between sources. Failing rows are findings.
     columns:
       - name: check_name
+        description: "[Calculated] What the check looks for."
         data_tests: [unique, not_null]
+      - name: affects
+        description: "[Calculated] The number on the dashboard a failure would make wrong."
+      - name: rows_checked
+        description: "[Calculated] Rows the check looked at."
+      - name: rows_failing
+        description: "[Calculated] Rows that break the rule. A finding, not a pipeline failure."
+      - name: failing_pct
+        description: "[Calculated] rows_failing / rows_checked x 100, 1 decimal."
