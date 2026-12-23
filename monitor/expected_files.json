@@ -1,0 +1,14 @@
+[
+  "google_sheets/marketing_campaigns_promos",
+  "google_sheets/courier_shifts_incentives",
+  "google_sheets/restaurant_commission_contracts",
+  "google_sheets/support_refunds_disputes",
+  "supabase/users",
+  "supabase/restaurants",
+  "supabase/orders",
+  "supabase/payments",
+  "supabase/couriers",
+  "supabase/order_items",
+  "s3_events/app_events",
+  "s3_events/driver_gps_pings"
+]

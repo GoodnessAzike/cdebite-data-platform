@@ -165,6 +165,24 @@ data "aws_iam_policy_document" "ci_read" {
     ]
   }
 
+  # The 09:00 raw check: its function and log group.
+  statement {
+    sid = "ReadRawCheck"
+    actions = [
+      "lambda:GetFunction",
+      "lambda:GetFunctionCodeSigningConfig",
+      "lambda:ListVersionsByFunction",
+      "lambda:GetRuntimeManagementConfig",
+      "lambda:GetFunctionRecursionConfig",
+    ]
+    resources = ["arn:aws:lambda:${local.region}:${local.account}:function:cdebite-*"]
+  }
+  statement {
+    sid       = "ReadLogGroups"
+    actions   = ["logs:DescribeLogGroups", "logs:ListTagsForResource"]
+    resources = ["arn:aws:logs:${local.region}:${local.account}:log-group:*"]
+  }
+
   # IAM: CDEBite roles, instance profiles and the GitHub OIDC provider only.
   statement {
     sid = "ReadCdebiteIam"
