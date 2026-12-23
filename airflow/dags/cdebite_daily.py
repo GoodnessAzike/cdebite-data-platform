@@ -41,6 +41,8 @@ def alert(context) -> None:
     start_date=datetime(2026, 12, 1),
     catchup=False,
     max_active_runs=1,
+    # A replaced server starts with an empty database; the DAG must run without a manual unpause.
+    is_paused_upon_creation=False,
     default_args={
         "retries": 1,
         "retry_delay": timedelta(minutes=5),
