@@ -34,5 +34,5 @@ How the staging tables connect. Every line is a relationships test, so a row poi
 ## Verified
 
 - `dbt build`: PASS=95 (76 tests, 18 models, 1 grant hook), 0 warnings.
-- Every count on this page comes from dbt's `manifest.json`, not from memory.
+- Model and test counts are from dbt's `manifest.json` after the 23 Dec build.
 - Before the 13 new tests on 23 Dec were added, each was run as a query: 0 empty foreign keys, 0 event rows pointing at a missing order, restaurant or promo.
