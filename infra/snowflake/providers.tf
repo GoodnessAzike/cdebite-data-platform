@@ -34,6 +34,8 @@ provider "snowflake" {
   authenticator     = "SNOWFLAKE_JWT"
   private_key       = local.snowflake_login.private_key
   role              = "SYSADMIN"
+  # The dashboard deploy runs a Snowflake script, and scripts need a warehouse.
+  warehouse = "CDEBITE_WH"
 }
 
 # Roles, users and grants.
