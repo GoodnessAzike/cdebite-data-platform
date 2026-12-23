@@ -29,7 +29,3 @@ Change a secret: update the file, raise `value_wo_version`, apply.
 | Now | Grows to | When |
 |---|---|---|
 | SSM SecureString | Secrets Manager with automatic rotation | Passwords must rotate on a schedule |
-
-## Not built yet
-
-Snowflake login.

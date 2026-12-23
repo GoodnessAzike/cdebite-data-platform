@@ -22,9 +22,11 @@ models:
         data_tests: [unique, not_null]
       - name: user_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__users'), field: user_id } }
       - name: restaurant_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
       - name: courier_id
         data_tests:
@@ -49,6 +51,7 @@ models:
         data_tests: [unique, not_null]
       - name: order_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
 
   - name: stg_supabase__payments
@@ -57,6 +60,7 @@ models:
         data_tests: [unique, not_null]
       - name: order_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
       - name: payment_status
         data_tests:
@@ -73,6 +77,7 @@ models:
         data_tests: [unique, not_null]
       - name: restaurant_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
 
   - name: stg_sheets__courier_shifts
@@ -83,6 +88,7 @@ models:
         data_tests: [not_null]
       - name: courier_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
 
   - name: stg_sheets__refunds
@@ -92,6 +98,7 @@ models:
       - name: order_id
         description: Cleaned from hand-typed IDs; every refund must match an order.
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
 
   - name: stg_events__app_events
@@ -100,7 +107,17 @@ models:
         data_tests: [unique, not_null]
       - name: user_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__users'), field: user_id } }
+      - name: order_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }
+      - name: restaurant_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__restaurants'), field: restaurant_id } }
+      - name: promo_code
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_sheets__promos'), field: promo_code } }
 
   - name: stg_events__gps_pings
     columns:
@@ -108,4 +125,8 @@ models:
         data_tests: [unique, not_null]
       - name: courier_id
         data_tests:
+          - not_null
           - relationships: { arguments: { to: ref('stg_supabase__couriers'), field: courier_id } }
+      - name: order_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_supabase__orders'), field: order_id } }

@@ -27,19 +27,19 @@ with profit:
         select
             count(*) as orders,
             avg(net_before_courier) as avg_before,
-            avg(iff(has_shift, net_after_courier, null)) as avg_after,
-            count_if(net_before_courier < 0) as negative
+            count_if(net_before_courier < 0) as negative,
+            avg((not has_shift)::int) * 100 as outside_shift_pct
         from {MARTS}.FCT_ORDER_PROFIT
     """).iloc[0]
-    a, b, c, d = st.columns(4)
-    a.metric("Delivered orders", f"{p.ORDERS:,}")
+    a, b, c = st.columns(3)
+    a.metric("Delivered orders", f"{int(p.ORDERS):,}")
     b.metric("Avg net before courier", f"€{p.AVG_BEFORE:.2f}")
-    c.metric(
-        "Avg net after courier",
-        f"€{p.AVG_AFTER:.2f}",
-        help="Orders inside a recorded courier shift only",
+    c.metric("Orders losing money before courier", f"{int(p.NEGATIVE):,}")
+    # Courier cost is left out on purpose: spread over a few matched orders, it misleads.
+    st.info(
+        f"Courier cost not shown: {p.OUTSIDE_SHIFT_PCT:.0f}% of deliveries fall outside a "
+        "recorded courier shift, so the shift sheet can't support a cost per order. See Trust."
     )
-    d.metric("Orders losing money before courier", f"{p.NEGATIVE:,}")
     st.markdown("**Lowest average net per order, by restaurant**")
     st.dataframe(
         query(f"""

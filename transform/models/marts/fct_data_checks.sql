@@ -13,6 +13,18 @@ latest_refunds as (
     qualify _file_name = max(_file_name) over ()
 ),
 
+-- Copies of each ping (courier + moment), counted inside one file: overlapping daily files
+-- and reloads repeat the same rows, but only a resend repeats a ping inside a file.
+gps_copies as (
+    select courier_id, ping_timestamp, max(copies) as copies
+    from (
+        select _file_name, courier_id, ping_timestamp, count(*) as copies
+        from {{ source('raw', 's3_events_driver_gps_pings') }}
+        group by 1, 2, 3
+    )
+    group by 1, 2
+),
+
 checks as (
     select
         'Delivered order outside every recorded courier shift' as check_name,
@@ -72,10 +84,8 @@ checks as (
     select
         'GPS ping resent by the device (removed in staging)',
         'delivery times',
-        -- Distinct ping IDs: the same file loaded twice is a copy, not a device resend.
-        (select count(distinct ping_id) from {{ source('raw', 's3_events_driver_gps_pings') }}),
-        (select count(distinct ping_id) from {{ source('raw', 's3_events_driver_gps_pings') }})
-            - (select count(*) from {{ ref('stg_events__gps_pings') }})
+        (select sum(copies) from gps_copies),
+        (select sum(copies - 1) from gps_copies)
 
     union all
     select

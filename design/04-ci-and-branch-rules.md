@@ -33,7 +33,3 @@ Every PR: `fmt`, `init`, `validate`, `plan`. CI never applies. Main is protected
 | Now | Grows to | When |
 |---|---|---|
 | CI plans; applied locally after merge | CI applies after merge, with an approval step | More contributors |
-
-## Not built yet
-
-Image CD.

@@ -16,11 +16,14 @@
 | Separate logs bucket | Each bucket has one job | `logs/` in raw |
 | Logs kept 7 days | Failures alert by email immediately | 30 or 90 days |
 | Scheduler starts, Airflow's last task stops | Never stops mid-task | Fixed stop; by hand |
-| Stop task `all_done` + 09:00 hard stop | Net 1: failed DAG. Net 2: Airflow itself fails | One net |
+| Stop task as a teardown + 09:00 hard stop | Net 1: runs after a failed task without hiding it, the run stays failed. Net 2: Airflow itself fails | `all_done` task, which turns a failed run green; one net |
 | 06:00 start, 06:15 DAG, 09:00 hard stop (UTC) | Defaults until real run times are known | |
 | IMDSv2 required, hop limit 2 | A tricked app can't get the role's credentials; 2 hops reach the Docker containers | IMDSv1 allowed |
 | Latest Ubuntu image at first build, then `ignore_changes = [ami]` | A new image shouldn't replace a running server | Always latest; pinned ID; own images (Packer) |
 | Docker installed at first boot (`user_data.sh`) | A replaced server rebuilds itself with no manual steps | Installed by hand |
+| At every boot, run the image tag CD recorded in SSM | CD pushes the image, not me; the server never builds anything | Build on the server; `latest` tag |
+| Airflow metadata in Postgres on the server disk | A rerun only needs the run's window, not history | RDS (~$15 a month for a database used 10 minutes a day) |
+| DAG starts unpaused | A replaced server starts with an empty database and must still run at 06:15 | Unpause by hand after every replacement |
 | Health check alarm, missing data = healthy | A planned stop shouldn't send an alert | Missing data = alarm |
 | 09:00 check: today's file in the raw bucket, else alert | Catches everything, including a server that never starts | Snowflake freshness check; accept the risk |
 | Scheduler has its own role: start and stop this server only | Least privilege | Wide EC2 permissions |
@@ -39,7 +42,3 @@
 |---|---|---|
 | One EC2 server with Docker | MWAA, or EKS with RDS for the Airflow metadata | More pipelines or teams, or runs outgrow the 3-hour window |
 | Email alerts and the 09:00 check | Slack or PagerDuty, and a data observability tool | An on-call rota |
-
-## Not built yet
-
-09:00 raw bucket check (with the extract code).
