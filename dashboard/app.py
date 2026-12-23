@@ -35,7 +35,7 @@ with profit:
     a.metric("Delivered orders", f"{int(p.ORDERS):,}")
     b.metric("Avg net before courier", f"€{p.AVG_BEFORE:.2f}")
     c.metric("Orders losing money before courier", f"{int(p.NEGATIVE):,}")
-    # Courier cost is left out on purpose: spread over a few matched orders, it misleads.
+    # Courier cost is left out: spread over a few matched orders, it misleads.
     st.info(
         f"Courier cost not shown: {p.OUTSIDE_SHIFT_PCT:.0f}% of deliveries fall outside a "
         "recorded courier shift, so the shift sheet can't support a cost per order. See Trust."

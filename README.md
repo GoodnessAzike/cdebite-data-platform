@@ -2,7 +2,7 @@
 
 **4 in 5 deliveries happened while no courier was on shift.**
 
-12,402 orders were delivered in October. Only 2,327 of them fall inside a courier shift on CDEBite's shift sheet. Shifts start between 08:00 and 19:00; orders arrive around the clock. Either couriers deliver outside paid hours, or the sheet that pays them is incomplete. Until that is settled, nobody at CDEBite can say what a delivery costs.
+12,402 orders were delivered in October. Only 2,327 of them fall inside a courier shift on CDEBite's shift sheet. Shifts start between 08:00 and 19:00; orders arrive around the clock. Either couriers deliver outside paid hours, or the sheet that pays them is incomplete. Until that is settled, the cost of a delivery can't be worked out.
 
 This platform brings CDEBite's three disconnected sources into one warehouse, tests them every day at 06:15 UTC, and answers four business questions from numbers that can be traced back to the source.
 
@@ -23,24 +23,24 @@ The answers are on a dashboard in Snowflake, one tab per question: [`dashboard/a
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/images/data-flow-dark.svg">
-  <img alt="The daily run, sources to dashboard: Google Sheets, Supabase and S3 events are extracted by Airflow at 06:15 into a versioned raw bucket, copied into Snowflake, built by dbt with 75 tests gating the marts, and shown on a Streamlit dashboard. A failed task retries once then emails; the server always stops itself. Built by Terraform, shipped by GitHub Actions." src="design/images/data-flow-light.svg">
+  <img alt="The daily run, sources to dashboard: Google Sheets, Supabase and S3 events are extracted by Airflow at 06:15 into a versioned raw bucket, copied into Snowflake, built by dbt with 76 tests gating the marts, and shown on a Streamlit dashboard. A failed task retries once then emails; the server always stops itself. Built by Terraform, shipped by GitHub Actions." src="design/images/data-flow-light.svg">
 </picture>
 
 The AWS side, with every role and network rule: [design/01](design/01-aws-infrastructure.md).
 
-Every day, with nobody involved (times in UTC):
+Every day, times in UTC:
 
 1. **06:00** A scheduler starts the Airflow server. At boot it pulls the image CD last published.
 2. **06:15** The DAG extracts the last 24 hours from Google Sheets, Supabase and S3 into the raw bucket, as Parquet, one folder per day.
 3. Snowflake loads that day's files. A rerun replaces the day, so it never duplicates rows.
-4. `dbt build` runs 75 tests and builds the marts. A failed test stops the marts, which keep the last good numbers.
+4. `dbt build` runs 76 tests and builds the marts. A failed test stops the marts, which keep the last good numbers.
 5. The server stops itself. This runs even after a failure, and does not hide it: a failed run stays red.
 
 A failed task retries once, then emails the task, the run and the error.
 
 | Layer | Tool | Why this one |
 |---|---|---|
-| Infrastructure | Terraform, 3 stacks | Nothing exists that is not in code. CI plans every pull request; main is protected |
+| Infrastructure | Terraform, 3 stacks | Every resource is in code. CI plans every pull request; main is protected |
 | Orchestration | Airflow 3 on EC2 | One server, on for about 10 minutes a day. 0 inbound ports; reached through Session Manager |
 | Raw storage | S3, versioned | Every file can be recovered. That recovered real data on 22 Dec |
 | Warehouse | Snowflake | Reads the raw bucket through its own AWS role: no AWS keys in Snowflake |
@@ -50,8 +50,6 @@ A failed task retries once, then emails the task, the run and the error.
 | Delivery | GitHub Actions | CI plans and tests; CD builds the Airflow image and publishes it by commit ID |
 
 ## Incident: 22 Dec
-
-The first scheduled run in AWS failed, and it was meant to.
 
 The 22 Dec backfill (a full load run by hand at 03:45 UTC) and the first scheduled run used the same load date, so the daily file replaced the backfill in the raw bucket. The daily window held 0 orders, and loading it removed every order from Snowflake. dbt's relationship tests then found 662 refunds and every order item pointing at orders that no longer existed, and stopped the run before the marts were rebuilt. The alert email went out, the server stopped, and the marts kept the previous day's numbers.
 
